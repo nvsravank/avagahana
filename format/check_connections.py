@@ -22,7 +22,8 @@ def connection(m, line, ln, ids):
     for endpoint in (frm, to):
         table, _, cols = endpoint.partition('.')
         columns = re.sub(r'[()\s]', '', cols).split(',') if cols else []
-        if table not in ids or len(set(columns)) != len(columns):
+        # a table is an ER entity (it has columns); any other id is unknown, as in the viewer
+        if table not in ids or 'attrs' not in ids[table] or len(set(columns)) != len(columns):
             return bad(f'{eid}: unknown table or repeated column: {endpoint}')
         for col in columns:
             if col not in ids[table]['attrs']:

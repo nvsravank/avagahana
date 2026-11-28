@@ -353,6 +353,11 @@
       "side": "both",
       "what": "A bare id in a deployment that is no node of the diagram"
     },
+    "deployment-box-arrow-id": {
+      "level": "error",
+      "side": "checker",
+      "what": "A new box in a deployment whose id is an arrow id of the diagram (the box would take the arrow's note)"
+    },
     "deployment-arrow-on-node": {
       "level": "error",
       "side": "both",

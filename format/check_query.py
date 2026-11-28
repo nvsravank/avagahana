@@ -1010,10 +1010,12 @@ def check_flow(m, part, parsed, anchors):
     own = {options['sources']} | ({options['binds']} if 'binds' in options else set())
     boxes.update(own)
     own = boxes
+    mine = set()   # two scopes of one query on one box (the viewer's query/flow.js)
     for c in q['ctes']:
         target = scopes.get(c['name'].lower(), c['name'])
-        if target in held or target in own:
+        if target in held or target in own or target in mine:
             raise QueryError('Query scope {} reuses {}{}'.format(c['name'], target, ', the query\'s Sources or Binds box' if target in own else ''))
+        mine.add(target)
     compile_query(q, tables, settings)
     held.update(scopes.get(c['name'].lower(), c['name']) for c in q['ctes'])
     held.add(options['into'])

@@ -7,6 +7,19 @@ marked **Contract**.
 
 ## Unreleased
 
+## 0.3.4 (2026-11-28)
+
+- A checker-versus-viewer check (`scripts/differential.py`, WO-70): the repo's maps and
+  seeded variants of them go through the checker and the real viewer in a browser; a map
+  the checker passes that the viewer reports differently, throws on or cannot open a
+  walkthrough stop of fails the run. A small run is part of `scripts/validate.sh`;
+  `--full` runs every variant.
+- The checker reports an ER column connection to a group or other non-table as an unknown
+  table; it crashed (`KeyError`). It now fails two query scopes on one box, as the viewer
+  does (`query-syntax`), and fails a deployment's new box whose id is an arrow's
+  (`deployment-box-arrow-id`): the box would take that arrow's note. Samples
+  `er-connection-not-table`, `query-scope-twice`, `deployment-box-arrow-id`.
+
 ## 0.3.3 (2026-11-26)
 
 - **Contract** (map format, viewer API): `## Opening walk: <name>` makes a plain open of the

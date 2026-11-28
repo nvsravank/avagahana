@@ -8,3 +8,4 @@ python3 "$ROOT/scripts/test_browser_connection.py"
 python3 "$ROOT/relay-server/test_security.py"
 python3 "$ROOT/relay-server/test_server.py"
 python3 "$ROOT/scripts/browser_tests.py" --require-browser
+python3 "$ROOT/scripts/differential.py" --require-browser

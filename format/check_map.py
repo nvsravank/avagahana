@@ -984,6 +984,10 @@ def check_deployments(m, part, views):
         for i, n in read["ids"].items():
             if i not in ids and i not in infra:
                 m.report(n["line"], "deployment-unknown-id", f"deployment {', '.join(d['names'])}: unknown id {i} (no node of the diagram; a new box needs a label)")
+        # a new box named like an arrow of the diagram takes that arrow's note (the viewer's notes by id)
+        arrows = set(part.get("view_eids", ())) | set(part["read"].get("eids", {}))
+        for i in sorted(infra & arrows):
+            m.report(read["ids"][i]["line"], "deployment-box-arrow-id", f"deployment {', '.join(d['names'])}: new box {i} has an arrow's id, so it would take that arrow's note")
         for a in read["arrows"]:
             if a["from"] not in infra or a["to"] not in infra:
                 m.report(a["line"], "deployment-arrow-on-node", f"deployment {', '.join(d['names'])}: arrow {a['from']} --> {a['to']} touches the diagram's nodes (their arrows come from the diagram; only arrows between new boxes belong here)")
