@@ -559,6 +559,11 @@
       "side": "both",
       "what": "A ## Opening walk: line naming no walkthrough of the map"
     },
+    "opening-walk-missing": {
+      "level": "warning",
+      "side": "checker",
+      "what": "A map with walkthroughs and no ## Opening walk: line (its first view should open on the walk that says what the map is for)"
+    },
     "box-in-no-view": {
       "level": "warning",
       "side": "checker",

@@ -54,7 +54,7 @@ class QueryCases(unittest.TestCase):
             with self.subTest(case=case['name']), tempfile.TemporaryDirectory() as folder:
                 path = Path(folder) / 'map.md'
                 path.write_bytes(case['text'].encode('utf-8'))
-                codes = {p[1] for p in check(path)} - {'diagram-unreachable'}
+                codes = {p[1] for p in check(path)} - {'diagram-unreachable', 'opening-walk-missing'}
                 self.assertEqual(sorted(codes), sorted(case['codes']))
 
     def test_examples_pass(self):

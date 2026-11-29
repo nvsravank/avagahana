@@ -12,6 +12,8 @@ stateDiagram-v2
 - [*] --> a
 - a --> b : go
 
+## Opening walk: Security
+
 ## Walkthrough: Security
 
 What the sample is, and who the walk is for.

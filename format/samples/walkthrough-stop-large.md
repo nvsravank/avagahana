@@ -36,6 +36,8 @@ flowchart LR
   n30["Step 30"] --> n31["Step 31"]
 ```
 
+## Opening walk: Main
+
 ## Walkthrough: Main
 
 A sample, for a reader of the checker. Its point: one walk.

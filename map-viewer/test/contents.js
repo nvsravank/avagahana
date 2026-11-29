@@ -99,7 +99,7 @@ export async function testContents(check) {
 
   // ---- walkthroughs: listed first; a stop opens its item; the side panel moves with it ----
   const walk = v.contents().find((x) => x.kind === 'walkthrough');
-  check('walkthrough: listed first, with its stop count and the state that opens stop 1', walk && walk.label === 'Payments for the security team' && walk.stops === 5 && walk.state.walkthrough === walk.label && walk.state.stop === 1 && JSON.stringify(v.contents()[0]) === JSON.stringify(walk), JSON.stringify(walk));
+  check('walkthrough: listed first, with its stop count and the state that opens its introduction (WO-69)', walk && walk.label === 'Payments for the security team' && walk.stops === 5 && walk.state.walkthrough === walk.label && walk.state.stop === 0 && JSON.stringify(v.contents()[0]) === JSON.stringify(walk), JSON.stringify(walk));
   const panel = host.querySelector('[data-mmv=stopPanel]');
   const q = (name) => host.querySelector(`[data-mmv=${name}]`);
   v.setState({ walkthrough: walk.label, stop: 3 });

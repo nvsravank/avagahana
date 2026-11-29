@@ -7,6 +7,8 @@ stateDiagram-v2
   a --> [*]
 ```
 
+## Opening walk: Odd stop
+
 ## Walkthrough: Odd stop
 
 What the sample is, and who the walk is for.

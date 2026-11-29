@@ -36,6 +36,8 @@ Where production runs.
 
 Where a developer runs it.
 
+## Opening walk: Where it runs
+
 ## Walkthrough: Where it runs
 
 What the sample is: two environments of one small app. For a new joiner.

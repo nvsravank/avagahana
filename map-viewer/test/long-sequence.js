@@ -137,7 +137,7 @@ export async function testLongSequence(check, wait) {
   // zoom the reader chose. Steps as the bar counts them: 5 place order, 13 save order, the longest
   Object.assign(host.style, { width: '1000px', height: '700px' });
   const p = mount(host, { storageKey: null });
-  await p.load(await fetch('../../examples/maps/shop-layers.md').then((r) => r.text()), 'shop-layers.md');
+  await p.load(await fetch('../../examples/maps/shop-layers.md').then((r) => r.text()), 'shop-layers.md', { openingWalk: false });
   await wait(50);
   const transform = () => host.querySelector('[data-mmv=viewport]').getAttribute('transform');
   const zoom = () => +transform().match(/scale\((.+)\)/)[1];

@@ -146,6 +146,8 @@ erDiagram
 #### Perspective options
 - Columns: ORDERS.id, ORDERS.customer_id, CUSTOMERS.id, CUSTOMERS.name
 
+## Opening walk: Understand the refunds
+
 ## Walkthrough: Understand the refunds
 
 The order query lists each order with its payments and refunds. This walk is for someone

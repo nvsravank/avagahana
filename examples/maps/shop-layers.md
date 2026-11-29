@@ -470,6 +470,8 @@ total.
 Synchronous: the shopper waits. Times out after 10 seconds; the order is then rejected
 and stock released.
 
+## Opening walk: Payments for the security team
+
 ## Walkthrough: Payments for the security team
 
 Follow the payment boundary, the calls that charge a card, the retry after a soft

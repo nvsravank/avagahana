@@ -7,6 +7,8 @@ stateDiagram-v2
   a --> [*]
 ```
 
+## Opening walk: Nothing yet
+
 ## Walkthrough: Nothing yet
 
 Some words, but no stop.

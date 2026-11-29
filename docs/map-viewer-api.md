@@ -129,7 +129,11 @@ With the switch off nothing changes.
 
 `walkthrough` (the name) and `stop` (1-based) are present while a walkthrough is open. Setting
 `walkthrough` opens that stop: the stop's item is opened, then the rest of the call applies;
-`walkthrough: null` closes it. Moving with Previous and Next is the viewer's own panel.
+`walkthrough: null` closes it. `stop: 0` is the walk's **introduction** (**Contract**, WO-69):
+the panel shows the introduction, the walk's name, its number of stops and **Start**, over
+stop 1's picture; Start opens stop 1, and Previous on stop 1 comes back to it. A walk with no
+introduction opens on stop 1 instead. With no `stop` the call opens stop 1, as before. The
+opening walk, the walk's own entry in the picker and "Other walks" open the introduction. Moving with Previous and Next is the viewer's own panel.
 On the last stop, when the map has more to show, Next becomes **Explore more**: it opens
 **More in this map**, an unnumbered panel listing the map's other walks, then the
 diagrams and deployments the walk shows no stop of (a Perspective or Scenario stop shows
@@ -336,7 +340,7 @@ entries.
 | `view` | relation view of a diagram with more than one, the default first (label "Overview") | `{seq: null, part, view: name or null}` |
 | `deployment` | environment | `{seq: null, part, env}` |
 | `scenario` | scenario of a state or ER diagram | `{seq: anchor, step: 1}` |
-| `walkthrough` | a walkthrough of the file (`## Walkthrough: <name>`), listed first; `stops` is its number of stops, `stopList` each stop's `{kind, label}` in order | `{walkthrough: name, stop: 1}` (opens its first stop) |
+| `walkthrough` | a walkthrough of the file (`## Walkthrough: <name>`), listed first; `stops` is its number of stops, `stopList` each stop's `{kind, label}` in order | `{walkthrough: name, stop: 0}` (opens its introduction, WO-69; its first stop when it has none) |
 
 Every entry has `kind`, `label`, `part` (the diagram's anchor, `null` for the first) and
 `type` (the diagram's type); views, deployments and scenarios also `diagram` (its title).

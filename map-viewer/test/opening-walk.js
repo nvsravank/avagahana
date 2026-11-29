@@ -72,7 +72,13 @@ export async function testOpeningWalk(check, wait) {
     await v.ready;
     await v.load(MAP, 'shop.md');
     await wait(60);
-    check('opening walk: a plain open starts on the marked walk\'s first stop (capitals forgiven)', v.state.walkthrough === 'Main' && v.state.stop === 1 && !q('stopPanel').hidden, JSON.stringify(v.state));
+    check('opening walk: a plain open starts on the marked walk\'s introduction (capitals forgiven; WO-69)', v.state.walkthrough === 'Main' && v.state.stop === 0 && !q('stopPanel').hidden, JSON.stringify(v.state));
+    check('walk introduction: the panel shows the introduction with Start and no Previous', q('stopCount').textContent === 'Introduction' && q('stopTitle').textContent === 'Main' && q('stopNote').textContent.includes('Shop takes orders.') && q('stopNext').textContent === 'Start' && q('stopPrev').hidden, `${q('stopCount').textContent} | ${q('stopTitle').textContent} | ${q('stopNext').textContent}`);
+    check('walk introduction: the picture is the first stop\'s', v.state.part == null && !v.state.env, JSON.stringify(v.state));
+    q('stopNext').click();
+    check('walk introduction: Start opens stop 1, whose Previous returns to the introduction', v.state.stop === 1 && q('stopCount').textContent.startsWith('Stop 1 of') && !q('stopPrev').hidden, `${v.state.stop} ${q('stopCount').textContent}`);
+    q('stopPrev').click();
+    check('walk introduction: Previous on stop 1 shows the introduction again', v.state.stop === 0 && q('stopCount').textContent === 'Introduction', JSON.stringify(v.state));
     const edge = () => q('stopPanel').getBoundingClientRect().right;
     const left = () => Math.min(...[...host.querySelectorAll('.mmv-frame')].map((f) => f.getBoundingClientRect().left));
     check('opening walk: the panel covers none of the picture', left() >= edge(), `${left()} ${edge()}`);

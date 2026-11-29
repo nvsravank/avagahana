@@ -1171,10 +1171,12 @@ share a map, one section each. Checker problems: `walkthrough-empty`, `walkthrou
 `walkthrough-introduction`.
 
 `## Opening walk: <name>`, a section line among a diagram's sections, outside its block,
-says which walkthrough a plain open of the map starts on, at its first stop, every time
-(**Contract**, WO-68). One per map (`opening-walk-twice`); a name no walkthrough has is
+says which walkthrough a plain open of the map starts on, every time (**Contract**, WO-68):
+at its introduction, with Start, over its first stop's picture, or at its first stop when it
+has no introduction (**Contract**, WO-69). One per map (`opening-walk-twice`); a name no walkthrough has is
 `opening-walk-unknown`. A link to a place in the map opens there instead. With no line the
-map opens on its first diagram. The checker also warns about a stop whose picture has too
+map opens on its first diagram; a map with walkthroughs and no line gets a warning
+(`opening-walk-missing`, WO-69), since its first view should say what the map is for. The checker also warns about a stop whose picture has too
 many boxes to read whole beside the walk (`walkthrough-stop-large`).
 
 An introduction precedes the first stop. It says what the subject is and what it is for,

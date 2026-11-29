@@ -18,6 +18,8 @@ A note.
 
 - a --> b : calls
 
+## Opening walk: Read
+
 ## Walkthrough: Read
 
 What the sample is, and who the walk is for.

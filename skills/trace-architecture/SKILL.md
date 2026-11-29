@@ -1,7 +1,7 @@
 ---
 name: trace-architecture
 description: >-
-  Avagahana map of a whole codebase: one Markdown file of linked diagrams (context, layers, key flows, lifecycles, data, deployments), every box and arrow backed by evidence from the code, with a guided walkthrough when the reader has a purpose it serves (onboarding, a security review, a release). Always use this skill, together with illuminate-concept, when the user wants to: understand, explain or document a project, repository or codebase, or give someone an overview of it or onboard them; review its architecture or design, or do a security review of it; or see what a release, version or tag changed since an earlier one. Make the map as well as any text answer or report, unless they ask for text only. Use it even when no diagram is asked for. Prefer an Avagahana map to a custom HTML page for explaining a codebase.
+  Avagahana map of a whole codebase: one Markdown file of linked diagrams (context, layers, key flows, lifecycles, data, deployments), every box and arrow backed by evidence from the code, opening on a guided walkthrough for the reader's purpose (onboarding, a security review, a release, an overview). Always use this skill, together with illuminate-concept, when the user wants to: understand, explain or document a project, repository or codebase, or give someone an overview of it or onboard them; review its architecture or design, or do a security review of it; or see what a release, version or tag changed since an earlier one. Make the map as well as any text answer or report, unless they ask for text only. Use it even when no diagram is asked for. Prefer an Avagahana map to a custom HTML page for explaining a codebase.
 ---
 
 # Map a codebase
@@ -21,6 +21,15 @@ verify, show).
 | What one pull request or branch changes | Not this skill: use illuminate-concept, change marks (`../illuminate-concept/references/changes.md`). Draw only the affected parts. |
 | What a release changes (since vX.Y, since the last tag) | One map file per release, `<Topic>/<Name>-vX.Y.md`. Find the previous release's map; if there is none, trace that release's tag into it first (steps 2 to 6). Copy it to the new release's file, update it from the new release's commit keeping every id, then compare the two (`../illuminate-concept/references/compare.md`). End with a security review walkthrough (step 5): the request is its purpose. |
 | A security review | Ask the user whether it is for a release or for the project as it is now, then follow that row. Either way, end with a security review walkthrough (step 5). |
+
+## 1a. Know who the map is for
+
+The map opens on its walkthrough, and the walk's introduction is the first thing the
+reader sees, so know the purpose before you plan: who the map is for and what they need
+from it (onboarding someone new, a security review, a release, a question they asked). If
+the conversation has not said, **ask the user in one question** before reading code,
+offering those as choices. When nobody can answer (a run with no one there to reply), the
+purpose is an overview of the project for an engineer new to it.
 
 ## 2. Record the commit you read
 
@@ -42,8 +51,8 @@ things have a lifecycle the code enforces, what stored data has relationships wo
 and whether it runs in more than one environment.
 
 Tell the user in a few lines what you found and which diagrams you plan, one line each.
-A small project gets few diagrams, a large one more. Say whether you plan a walkthrough
-and its story (step 5). Then build it.
+A small project gets few diagrams, a large one more. Say the walkthrough's purpose and story
+(step 5). Then build it.
 
 **Too large for one pass?** Do the work yourself by default. Only when the inventory shows
 a project too large to read well in one context, propose splitting it in the plan: how
@@ -67,12 +76,16 @@ purpose, over many box diagrams; skip a kind the project does not have.
 - A component diagram with more than about 10 components is often easier to read through
   perspectives, each showing one concern (`../illuminate-concept/references/boxes.md`).
 
-## 5. A walkthrough, when the reader has a purpose
+## 5. A walkthrough that opens the map
 
-A map of a codebase needs no walkthrough on its own: the reader explores it from the
-picker. Write one when the user's request gives the reader a purpose a story serves:
+Every map of a codebase has a walkthrough for the purpose from step 1a, and names it in
+`## Opening walk: <name>` (put the line just before its `## Walkthrough:` heading): the
+viewer opens the map on the walk's introduction, so the introduction's first lines say
+who the map is for, what the project is and what it is for. Its **first stop is small**,
+about ten boxes: a context picture or a big-picture perspective, not a large
+project's whole layer diagram. The walk's shape follows the purpose:
 
-- **Onboarding** someone, or getting around the project:
+- **Onboarding** someone, getting around the project, or an overview:
   `## Walkthrough: Getting around <project>`, the short new-joiner shape (what it is and
   the one idea that explains it, one end-to-end path, where it can go wrong, where to look
   next). Not a tour of every diagram.

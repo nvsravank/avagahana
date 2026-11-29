@@ -9,6 +9,8 @@ erDiagram
 
 ## Layout: flow
 
+## Opening walk: Tour
+
 ## Walkthrough: Tour
 
 What the model holds and who it is for.

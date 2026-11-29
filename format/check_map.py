@@ -1360,6 +1360,10 @@ def check_walkthroughs(m, src, parts, title):
         m.report(openings[1][1], 'opening-walk-twice', '{} ## Opening walk: lines; one per map'.format(len(openings)))
     elif openings and re.sub(r'\s+', ' ', openings[0][0]).lower() not in walks:
         m.report(openings[0][1], 'opening-walk-unknown', '## Opening walk: "{}" names no walkthrough of this map'.format(openings[0][0]))
+    elif not openings and walks:
+        # a map with walks opens on one, so its first view says what the map is for (WO-69)
+        first = next(h for h in heads if re.fullmatch(r'walkthrough\s*:\s*(.+)', h['title'], re.I))
+        m.report(m.line_at(first['start']), 'opening-walk-missing', 'the map has walkthroughs but no ## Opening walk: line; name the walk a reader should start on')
     for i, h in enumerate(heads):
         mm = re.fullmatch(r'walkthrough\s*:\s*(.+)', h['title'], re.I)
         if not mm:

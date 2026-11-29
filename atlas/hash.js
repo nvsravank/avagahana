@@ -45,7 +45,7 @@ export function parseHash(hash) {
   if (walk) {
     state.walkthrough = walk;
     const stop = Number(p.get('stop'));
-    state.stop = Number.isInteger(stop) && stop > 0 ? stop : 1;
+    state.stop = Number.isInteger(stop) && stop >= 0 && p.get('stop') !== null && p.get('stop') !== '' ? stop : 1;   // 0: the walk's introduction (WO-69)
   }
   const prefs = {};
   if (p.get('trustMarks') === '0' || p.get('trustMarks') === '1') prefs.trustMarks = p.get('trustMarks') === '1';
@@ -77,7 +77,7 @@ export function buildHash(path, state = {}, prefs = null, before = null) {
   if (state.rels) p.set('rels', '1');
   // several spotlit, or a line: the whole set (one box is node=)
   if (state.spot?.length > 1 || (state.spot?.length && state.arrow)) p.set('spot', state.spot.join(','));
-  if (state.walkthrough) { p.set('walk', state.walkthrough); p.set('stop', String(state.stop || 1)); }
+  if (state.walkthrough) { p.set('walk', state.walkthrough); p.set('stop', String(state.stop ?? 1)); }
   if (state.edition === 'before') p.set('edition', 'before');
   if (typeof prefs?.trustMarks === 'boolean') p.set('trustMarks', prefs.trustMarks ? '1' : '0');
   if (prefs?.colourBy) p.set('colourBy', prefs.colourBy);

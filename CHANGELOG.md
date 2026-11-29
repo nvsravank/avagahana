@@ -7,6 +7,17 @@ marked **Contract**.
 
 ## Unreleased
 
+## 0.3.5 (2026-11-28)
+
+- **Contract:** a walk opens on its introduction (WO-69). The panel shows what the subject
+  is and what it is for, the walk's name, its number of stops and Start, over stop 1's
+  picture; Previous on stop 1 returns to it. `## Opening walk:`, the walk's entry in the
+  picker, "Other walks" and the contents item open it; state `stop: 0` names it (atlas
+  `stop=0`). A walk with no introduction opens on stop 1, and a call with no `stop` still
+  does.
+- The checker warns on a map with walkthroughs and no `## Opening walk:` line
+  (`opening-walk-missing`). Samples and the examples with walks name one.
+
 ## 0.3.4 (2026-11-28)
 
 - A checker-versus-viewer check (`scripts/differential.py`, WO-70): the repo's maps and

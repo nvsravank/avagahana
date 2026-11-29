@@ -227,6 +227,8 @@ erDiagram
 - CUSTOMERS.region_id customer_region@}o--o| REGIONS.id : region
 - QUARTERLY_SALES.region_id quarter_region@}o--|| REGIONS.id : region
 
+## Opening walk: Read the report
+
 ## Walkthrough: Read the report
 
 The net revenue report ranks regions by sales less refunds. This walk is for someone

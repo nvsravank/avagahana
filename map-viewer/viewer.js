@@ -159,7 +159,7 @@ export function mount(element, options = {}) {
     file: null, part: null, trail: [],
     thumb: !!options.thumbnail,   // drawn small inside another viewer's node page
     hits: [], hitIdx: -1, iconFilter: new Set(), edition: 'after', compare: null,
-    walkthrough: null, stop: null, stopMin: false, offPath: false,   // the walkthrough open, its stop (1-based), the reader elsewhere
+    walkthrough: null, stop: null, atIntro: false, stopMin: false, offPath: false,   // the walkthrough open, its stop (1-based), the reader elsewhere
     view: { k: 1, x: 0, y: 0 }, layout: null, lodKey: null, exporting: false,
     expand: 'default', expandStates: [], userMoved: false, lastFit: null,
     play: null,   // a sequence playing: {seq, step, playing} (player.js)
@@ -1961,7 +1961,7 @@ export function mount(element, options = {}) {
   // what is shown: a stop of the walkthrough open; the scenario or sequence playing; else in
   // the diagram shown, its deployment or perspective (null: the default), or the diagram
   function isShown(x) {
-    if (x.kind === 'stop') return S.walkthrough === x.walk && S.stop === x.stop;
+    if (x.kind === 'stop') return S.walkthrough === x.walk && S.stop === x.stop && !S.atIntro;
     if (x.kind === 'walk') return S.walkthrough === x.walk;
     const st = currentState();
     if (x.kind === 'scenario' || x.kind === 'sequence') return !!st.seq && st.seq === x.state.seq;
@@ -2030,7 +2030,7 @@ export function mount(element, options = {}) {
         const key = `w:${w.name}`;
         keys.push(key);
         const kids = w.stops.map((st, i) => entry({ kind: 'stop', walk: w.name, stop: i + 1 }, `${i + 1}. ${st.name}`, null, () => openWalkthrough(w.name, i + 1)));
-        out.push(row(key, entry({ kind: 'walk', walk: w.name }, w.name, `${w.stops.length} stop${w.stops.length === 1 ? '' : 's'}`, () => openWalkthrough(w.name, 1)), kids));
+        out.push(row(key, entry({ kind: 'walk', walk: w.name }, w.name, `${w.stops.length} stop${w.stops.length === 1 ? '' : 's'}`, () => openWalkthrough(w.name, 0)), kids));
       }
     }
     if (diagrams.length > 1 || walks.length) out.push(el('div', 'mmv-menu-head', 'Diagrams'));
@@ -2351,7 +2351,7 @@ export function mount(element, options = {}) {
   function currentState() {
     // a deployment is reported as env, a relation view as view
     const env = viewNamed(S.relView)?.deploy ? S.relView : null;
-    return { layout: S.layout, part: S.part, focus: S.focus, node: S.selected, arrow: S.arrow, spot: S.spot.slice(), page: page.id || null, view: env ? null : S.relView, env, rels: S.rels === '1', ...player.state(), ...(S.compare ? { edition: S.edition } : {}), ...(S.walkthrough ? { walkthrough: S.walkthrough, stop: S.stop } : {}) };
+    return { layout: S.layout, part: S.part, focus: S.focus, node: S.selected, arrow: S.arrow, spot: S.spot.slice(), page: page.id || null, view: env ? null : S.relView, env, rels: S.rels === '1', ...player.state(), ...(S.compare ? { edition: S.edition } : {}), ...(S.walkthrough ? { walkthrough: S.walkthrough, stop: S.atIntro ? 0 : S.stop } : {}) };
   }
   function emitState() {
     renderChanges();   // the view shown may be another
@@ -2456,7 +2456,7 @@ export function mount(element, options = {}) {
     S.path = path;
     S.text = String(text ?? '');
     S.file = file;
-    if (!keep) { S.walkthrough = null; S.stop = null; S.stopMin = false; }
+    if (!keep) { S.walkthrough = null; S.stop = null; S.atIntro = false; S.stopMin = false; }
     S.compare = compare;
     if (!compare) S.edition = 'after';
     // what changed since this reader last looked: the marks, and what this load brought
@@ -2505,7 +2505,7 @@ export function mount(element, options = {}) {
     emit('load', { path, title: file.title, warnings: file.warnings.slice() });
     // a plain open of a map with a ## Opening walk: line starts on that walk (WO-68);
     // a place asked for (the state option, or the host's openingWalk: false) wins
-    if (!keep && !S.thumb && file.openingWalk && options.openingWalk !== false && context.openingWalk !== false && !placed0) openWalkthrough(file.openingWalk, 1);
+    if (!keep && !S.thumb && file.openingWalk && options.openingWalk !== false && context.openingWalk !== false && !placed0) openWalkthrough(file.openingWalk, 0);
     fitTopSoon();   // the host may have changed its button in the slot
     emitContents();
     emitState();
@@ -2571,10 +2571,14 @@ export function mount(element, options = {}) {
   }
 
   // ---------- walkthrough: a side panel of stops, moved by the reader ----------
+  // Stop 0 is the walk's introduction (WO-69): the panel shows it with Start over stop 1's
+  // picture; a walk with no introduction opens on stop 1.
+  const hasIntro = (w) => !!(w.intro && w.intro.trim());
   function openWalkthrough(name, k) {
     exportMessage('');
     const w = walkthroughs().find((x) => x.name === name);
     if (!w || !w.stops.length) return;
+    S.atIntro = k === 0 && hasIntro(w);
     const i = Math.min(Math.max(Math.trunc(k) || 1, 1), w.stops.length);
     const st = w.stops[i - 1];
     const insetBefore = panelInset();
@@ -2614,7 +2618,9 @@ export function mount(element, options = {}) {
     // diagram must not silently substitute another stop while opening it.
     if (!w.stops[S.stop - 1]?.state) return;
     const here = currentState();
-    // at the closing panel the picture is the last stop's; anywhere else is off the path
+    // at the closing panel the picture is the last stop's, at the introduction the first
+    // stop's; anywhere else is off the path
+    if (S.atIntro) { S.offPath = !atPlace(w.stops[0].state, here); return; }
     if (S.atEnd) { S.offPath = !atPlace(w.stops[S.stop - 1].state, here); return; }
     if (w.stops[S.stop - 1]?.state && atPlace(w.stops[S.stop - 1].state, here)) { S.offPath = false; return; }
     const k = w.stops.findIndex((st) => st.state && atPlace(st.state, here));
@@ -2662,7 +2668,7 @@ export function mount(element, options = {}) {
       b.addEventListener('click', onClick);
       return b;
     };
-    section('Other walks', walks.map((x) => item(x.name, `Walk · ${x.stops.length} ${x.stops.length === 1 ? 'stop' : 'stops'}`, () => openWalkthrough(x.name, 1))));
+    section('Other walks', walks.map((x) => item(x.name, `Walk · ${x.stops.length} ${x.stops.length === 1 ? 'stop' : 'stops'}`, () => openWalkthrough(x.name, 0))));
     section('Diagrams not shown in this walk', entries.map((e) => {
       const b = item(e.label, kindFor(e), () => { setState(e.state); followStop(); renderWalkthrough(); emitState(); });
       b.dataset.part = e.part ?? '';
@@ -2672,6 +2678,7 @@ export function mount(element, options = {}) {
   function closeWalkthrough() {
     S.walkthrough = null;
     S.stop = null;
+    S.atIntro = false;
     S.atEnd = false;
     S.offPath = false;
     clearPoint();
@@ -2726,6 +2733,25 @@ export function mount(element, options = {}) {
     const kind = st.kind.charAt(0).toUpperCase() + st.kind.slice(1);
     $.stopWalk.textContent = w.name;
     $.stopPanel.classList.toggle('is-end', !!S.atEnd);
+    $.stopPanel.classList.toggle('is-intro', !!S.atIntro);
+    if (S.atIntro) {
+      // the introduction: what the subject is and what it is for, then Start (WO-69)
+      $.stopCount.textContent = 'Introduction';
+      $.stopKind.textContent = `${w.stops.length} ${w.stops.length === 1 ? 'stop' : 'stops'}`;
+      $.stopTitle.textContent = w.name;
+      $.stopNote.replaceChildren();
+      renderNoteBody(w.intro, $.stopNote, wireLink);
+      $.stopNotes.replaceChildren();
+      $.stopNotes.hidden = true;
+      $.stopPrev.hidden = true;
+      $.stopNext.hidden = false;
+      $.stopNext.textContent = 'Start';
+      $.stopNext.classList.remove('mmv-stop-explore');
+      $.stopOff.hidden = !S.offPath;
+      $.stopBack.textContent = 'Return to the introduction';
+      $.stopPanel.classList.toggle('is-off', !!S.offPath);
+      return;
+    }
     if (S.atEnd) {
       renderEnd(w);
       $.stopPrev.hidden = false;
@@ -2758,7 +2784,7 @@ export function mount(element, options = {}) {
     // has more to show, else Close (WO-65)
     const last = S.stop >= w.stops.length;
     const more = last && hasMore(w);
-    $.stopPrev.hidden = S.stop <= 1;
+    $.stopPrev.hidden = S.stop <= 1 && !hasIntro(w);
     $.stopNext.hidden = false;
     $.stopNext.textContent = more ? 'Explore more' : last ? 'Close' : 'Next';
     $.stopNext.classList.toggle('mmv-stop-explore', more);
@@ -2781,11 +2807,12 @@ export function mount(element, options = {}) {
   }
   // a note opened from a scrolled Notes button stays level with it
   $.stopScroll.addEventListener('scroll', () => { if (!$.note.hidden) placeNote(); }, { passive: true });
-  $.stopBack.addEventListener('click', () => { if (S.atEnd) { openWalkthrough(S.walkthrough, S.stop); showEnd(); } else openWalkthrough(S.walkthrough, S.stop); });
-  $.stopPrev.addEventListener('click', () => openWalkthrough(S.walkthrough, S.atEnd ? S.stop : S.stop - 1));
+  $.stopBack.addEventListener('click', () => { if (S.atIntro) openWalkthrough(S.walkthrough, 0); else if (S.atEnd) { openWalkthrough(S.walkthrough, S.stop); showEnd(); } else openWalkthrough(S.walkthrough, S.stop); });
+  $.stopPrev.addEventListener('click', () => openWalkthrough(S.walkthrough, S.atEnd ? S.stop : S.stop - 1));   // stop 1 back to the introduction (0)
   $.stopNext.addEventListener('click', () => {
     const w = walkthroughs().find((x) => x.name === S.walkthrough);
-    if (S.atEnd || (w && S.stop >= w.stops.length && !hasMore(w))) closeWalkthrough();
+    if (S.atIntro) openWalkthrough(S.walkthrough, 1);
+    else if (S.atEnd || (w && S.stop >= w.stops.length && !hasMore(w))) closeWalkthrough();
     else if (w && S.stop >= w.stops.length) showEnd();
     else openWalkthrough(S.walkthrough, S.stop + 1);
   });
@@ -3009,7 +3036,7 @@ export function mount(element, options = {}) {
   }
   // the walkthroughs come first (the menu's Walks), then the items
   function contents() {
-    const walks = walkthroughs().map((w) => ({ kind: 'walkthrough', label: w.name, part: null, stops: w.stops.length, stopList: w.stops.map((st) => ({ kind: st.kind, label: st.name })), state: { walkthrough: w.name, stop: 1 }, changed: false }));
+    const walks = walkthroughs().map((w) => ({ kind: 'walkthrough', label: w.name, part: null, stops: w.stops.length, stopList: w.stops.map((st) => ({ kind: st.kind, label: st.name })), state: { walkthrough: w.name, stop: 0 }, changed: false }));
     return [...walks, ...items()];
   }
   let lastContents = null;

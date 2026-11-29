@@ -6,6 +6,8 @@ flowchart LR
   orders["Orders"] e1@--> pay["Payments"]
 ```
 
+## Opening walk: Read
+
 ## Walkthrough: Read
 
 What the sample is, and who the walk is for.

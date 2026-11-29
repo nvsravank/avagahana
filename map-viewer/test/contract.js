@@ -144,7 +144,7 @@ try {
     v.destroy();
     // a sequence step moves the camera to its message, not the reader
     const s = mount(host, { storageKey: null, themes: [ink] });
-    await s.load(await fetch('../../examples/maps/shop-layers.md').then((r) => r.text()), 'shop-layers.md');
+    await s.load(await fetch('../../examples/maps/shop-layers.md').then((r) => r.text()), 'shop-layers.md', { openingWalk: false });
     s.setState({ view: 'Checkout (synchronous)' });
     await settle();
     const fitted = camera();
@@ -789,7 +789,7 @@ try {
   {
     // drilled into a box with nothing inside: its label stays readable (not the filled centre's ink)
     const dv = mount(document.getElementById('a'), { storageKey: null });
-    await dv.load(await fetch('../../examples/maps/shop-layers.md').then((r) => r.text()), 'shop-layers.md');
+    await dv.load(await fetch('../../examples/maps/shop-layers.md').then((r) => r.text()), 'shop-layers.md', { openingWalk: false });
     dv.setState({ focus: 'stock' });
     const g = document.querySelector('#a [data-mmv=nodes] [data-id="stock"]');
     const ink = g && getComputedStyle(g.querySelector('.mmv-label')).fill;
@@ -800,7 +800,7 @@ try {
   {
     // a box diagram's expand button: one level closes every top-level box
     const ev = mount(document.getElementById('a'), { storageKey: null });
-    await ev.load(await fetch('../../examples/maps/shop-layers.md').then((r) => r.text()), 'shop-layers.md');
+    await ev.load(await fetch('../../examples/maps/shop-layers.md').then((r) => r.text()), 'shop-layers.md', { openingWalk: false });
     const btn = document.querySelector('#a [data-mmv=expandBtn]');
     const offered = !btn.hidden && btn.title;
     btn.click();
@@ -817,7 +817,7 @@ try {
   // ---- a node's page: the note icon opens it; Escape closes it ----
   {
     const pv = mount(document.getElementById('a'), { storageKey: null });
-    await pv.load(await fetch('../../examples/maps/shop-layers.md').then((r) => r.text()), 'shop-layers.md');
+    await pv.load(await fetch('../../examples/maps/shop-layers.md').then((r) => r.text()), 'shop-layers.md', { openingWalk: false });
     pv.setState({ layout: 'list' });
     check('repeated click lines: one node opens several diagrams (an icon each)', pv.problems.length === 0
       && document.querySelectorAll('#a .mmv-lrow[data-id="orders"] .mmv-lnote-ic').length === 4, JSON.stringify(pv.problems));
@@ -947,7 +947,7 @@ try {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await wait(400);
     check('list: closing the page gives focus back to the row', document.activeElement.dataset?.key === nodeRow.dataset.key, document.activeElement.className);
-    await tv.load(await fetch('../../examples/maps/shop-layers.md').then((r) => r.text()), 'shop-layers.md');
+    await tv.load(await fetch('../../examples/maps/shop-layers.md').then((r) => r.text()), 'shop-layers.md', { openingWalk: false });
     tv.setState({ layout: 'list' });
     tv.setPrefs({ colourBy: 'class' });
     await wait(50);
@@ -957,7 +957,7 @@ try {
     const layers = await fetch('../../examples/maps/shop-layers.md').then((r) => r.text());
     lt.style.width = '1400px';
     const wv = mount(lt, { storageKey: null, viewPicker: 'wide' });
-    await wv.load(layers, 'shop-layers.md');
+    await wv.load(layers, 'shop-layers.md', { openingWalk: false });
     await wait(50);
     const vw = () => getComputedStyle(lt.querySelector('[data-mmv=viewWrap]')).display;
     const wideShown = !lt.querySelector('[data-mmv=viewWrap]').hidden && vw() !== 'none';
@@ -1086,13 +1086,13 @@ try {
     pv.destroy();
 
     const d3 = mount(document.getElementById('a'), { storageKey: null });
-    await d3.load(shopText, 'shop-layers.md');
+    await d3.load(shopText, 'shop-layers.md', { openingWalk: false });
     d3.setState({ seq: 'checkout', step: 1 });
     check('with no choice from reader or host a step shows 3 s', document.querySelector('#a [data-mmv=speed]').getAttribute('aria-valuetext') === '3 seconds a step');
     d3.destroy();
     localStorage.removeItem('avagahana-test-speed');
     const p = mount(document.getElementById('a'), { storageKey: 'avagahana-test-speed', sequenceStepSeconds: 1 });
-    await p.load(shopText, 'shop-layers.md');
+    await p.load(shopText, 'shop-layers.md', { openingWalk: false });
     const q = (sel) => document.querySelector(`#a ${sel}`);
     check('no play button on a view no sequence is linked to', q('[data-mmv=playWrap]').hidden);
     p.setState({ view: 'Checkout (synchronous)' });

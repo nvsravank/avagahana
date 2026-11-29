@@ -53,11 +53,10 @@
       "pattern": "/output/[^\"\\s\\\\]*\\.md[^\\n]*?#### Evidence"
     },
     {
-      "name": "no-walk",
+      "name": "opening-walk",
       "type": "regex",
       "target": "trace",
-      "pattern": "\"name\":\"(?:Write|Edit|MultiEdit|Bash)\",\"input\":\\{[^\\n]*?/output/[^\\n]*?## Walkthrough:",
-      "match": "not_contains"
+      "pattern": "\"name\":\"(?:Write|Edit|MultiEdit|Bash)\",\"input\":\\{[^\\n]*?/output/[^\\n]*?## Opening walk:[^\\n]*?## Walkthrough:"
     },
     {
       "name": "reply",

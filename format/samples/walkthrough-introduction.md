@@ -7,6 +7,8 @@ stateDiagram-v2
   a --> [*]
 ```
 
+## Opening walk: No way in
+
 ## Walkthrough: No way in
 
 ### Diagram: Sample

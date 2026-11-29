@@ -16,6 +16,8 @@ flowchart LR
 
 - pay e2@--> card : card charge
 
+## Opening walk: Card data
+
 ## Walkthrough: Card data
 
 What the shop is, and the walk for a security reviewer.

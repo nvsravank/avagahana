@@ -7,6 +7,8 @@ stateDiagram-v2
   a --> [*]
 ```
 
+## Opening walk: Missing item
+
 ## Walkthrough: Missing item
 
 What the sample is, and who the walk is for.

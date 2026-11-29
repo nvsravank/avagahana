@@ -103,7 +103,9 @@ export async function testWalkEnd(check, wait) {
   check('walk end: Previous goes back to the last stop', q('stopTitle').textContent === 'Calls' && q('stopCount').textContent === 'Stop 1 of 1' && q('stopNext').textContent === 'Explore more', q('stopTitle').textContent);
   q('stopNext').click();
   [...host.querySelectorAll('.mmv-stop-more-item')].find((b) => b.querySelector('b').textContent === 'Other').click();
-  check('walk end: another walk opens at its first stop', v.state.walkthrough === 'Other' && v.state.stop === 1 && q('stopCount').textContent === 'Stop 1 of 1', JSON.stringify(v.state));
+  check('walk end: another walk opens at its introduction (WO-69)', v.state.walkthrough === 'Other' && v.state.stop === 0 && q('stopCount').textContent === 'Introduction', JSON.stringify(v.state));
+  q('stopNext').click();
+  check('walk end: its Start opens its first stop', v.state.stop === 1 && q('stopCount').textContent === 'Stop 1 of 1', JSON.stringify(v.state));
   q('stopNext').click();
   q('stopNext').click();
   check('walk end: Close ends the walk', !('walkthrough' in v.state) && q('stopPanel').hidden, JSON.stringify(v.state));
