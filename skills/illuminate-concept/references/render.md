@@ -1,7 +1,5 @@
 # A picture for a document, slide or PDF
 
-Full rules: `../../../docs/relay-server-api.md`, "A picture for a document".
-
 The reader's open atlas page draws the picture: no headless browser. It draws it in a
 hidden second viewer, so what the reader sees never moves. SVG or PNG only; a PDF is
 yours to make from them.
@@ -19,6 +17,8 @@ It prints:
   run it again.
 - `STATUS=not_running`: start the server first (`serve_maps.py`, as for showing a map).
 - `STATUS=failed ERROR=...`: a bad map path, node id or flag, or the page could not draw it.
+- The server cannot start (`serve_maps.py` prints `ERROR=...`): no picture can be made
+  here. Say so and give the map file; never make a snapshot or an HTML page instead.
 
 ## What is in the picture
 
@@ -46,7 +46,7 @@ The same flags as `show.py`, plus the picture's own:
 - `--draft <file>` draws that file in the map's place, on the reader's page but out of
   sight: try a change on a temp file (outside the maps folder) before making it. The
   map path still names the map. For many tries, import `draft_report` from `render.py`
-  instead (`boxes.md`, "Crossing arrows").
+  instead (`crossings.md`).
 - `--theme <id>` (see `themes.md`), `--appearance light|dark`, `--look outline|poster`
   (a flowchart's look; default the map's `## Look:` line, else Outline).
 - `--width <px>` or `--scale <x>`; `--background none` for a transparent background;
@@ -65,7 +65,7 @@ writes `<file>.report.json` beside the picture:
   view) and render again.
 - `crossings.count`: weigh it against `lines`. Many crossings mean the picture needs
   splitting into views or a `--crop`; a few avoidable ones can often be untangled by
-  the order of lines (`boxes.md`, "Crossing arrows"; ER diagrams: `state-and-er.md`,
+  the order of lines (`crossings.md`; ER diagrams: `state-and-er.md`,
   "Crossing lines").
 - `touching`: lines closer than 2 px at the output size; a larger `--width` or a
   smaller picture (`--crop`, `--expand`) helps.

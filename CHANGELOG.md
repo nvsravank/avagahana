@@ -7,6 +7,13 @@ marked **Contract**.
 
 ## Unreleased
 
+## 0.3.6 (2026-12-04)
+
+- The skills read less before writing a map: one complete example map replaces the pointers
+  to the format document and the examples folder, and the map is written in one go.
+- A folder the user names ("save it in `output/`") is taken from where they asked, not from
+  the code being read.
+
 ## 0.3.5 (2026-11-28)
 
 - **Contract:** a walk opens on its introduction (WO-69). The panel shows what the subject

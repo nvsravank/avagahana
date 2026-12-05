@@ -10,8 +10,14 @@ You make **one map file** holding every diagram, each linked from the first, unl
 user asks for separate files. Make it even when the user asked for a report: write the
 report in text as well, and point it at the map. Every box and arrow carries evidence from the code: that is
 the point of a traced map. The format, checking and showing are in the illuminate-concept
-skill: read `../illuminate-concept/SKILL.md` before writing, and follow its loop (write,
-verify, show).
+skill; follow its loop (write, verify, show).
+
+**First, before anything else**, read `../illuminate-concept/SKILL.md`,
+`../illuminate-concept/references/evidence.md` and `../illuminate-concept/references/example.md`
+in one call. A map written without them fails the checker.
+
+Save where the user said: a folder they name ("in `output/`") is relative to the folder
+they asked from, not inside the repository you are reading.
 
 ## 1. Which request is it?
 
@@ -33,8 +39,7 @@ purpose is an overview of the project for an engineer new to it.
 
 ## 2. Record the commit you read
 
-Before reading code, read `../illuminate-concept/references/evidence.md`. Record the
-repository and the full commit you read in `## Sources`. If the working tree has
+Record the repository and the full commit you read in `## Sources`. If the working tree has
 uncommitted changes, ask the user: commit first, or map the last commit. For a release,
 the commit is that release's tag.
 
@@ -51,6 +56,8 @@ things have a lifecycle the code enforces, what stored data has relationships wo
 and whether it runs in more than one environment.
 
 Tell the user in a few lines what you found and which diagrams you plan, one line each.
+Read every reference those diagrams need in one call now; then write the whole map in one
+Write after reading the code, not diagram by diagram.
 A small project gets few diagrams, a large one more. Say the walkthrough's purpose and story
 (step 5). Then build it.
 
@@ -98,7 +105,8 @@ project's whole layer diagram. The walk's shape follows the purpose:
 
 Tell one story per walk and keep it short; if the purpose has several stories, write
 several walks. A story that needs four or more diagrams is a prompt to ask why. Write it
-as `../illuminate-concept/references/walkthroughs.md` says: open the introduction with
+as `../illuminate-concept/references/walkthroughs.md` says, in the place
+`example.md` shows: open the introduction with
 what the project is and what it is for, then the main point; give each stop its own
 perspective and a takeaway Title; list in a stop's options only the notes its claim
 stands on (`- Notes: orders, e1`), and light the boxes and lines the stop is about

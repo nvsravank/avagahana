@@ -3,7 +3,8 @@
 
     python3 scripts/check_samples.py
 
-- Every example map gets no problems at all, warnings included (the viewer test holds it
+- Every example map, and the whole map in the illuminate-concept skill's
+  references/example.md, gets no problems at all, warnings included (the viewer test holds it
   to none from the viewer too, WO-64); compatibility fixtures may declare expected errors.
 - Every sample (format/samples/) gets exactly the codes its first line expects
   (`<!-- expect: code code -->`; none for a clean map), of those the checker reports
@@ -52,6 +53,7 @@ def main():
             for line, code, level, msg in check_map.check(f):
                 if level != "error":
                     bad.append(f"example {f.name}:{line}: {level} {code}: {msg}")
+    bad += skill_example()
     covered = set()
     for f in sorted((ROOT / "format" / "samples").glob("*.md")):
         want = expected(f)
@@ -81,6 +83,20 @@ def main():
     if not bad:
         print(f"samples: OK ({len(PROBLEMS)} codes, theme samples)")
     return 1 if bad else 0
+
+
+def skill_example():
+    """The whole map in skills/illuminate-concept/references/example.md: no problems,
+    warnings included (agents copy its shape, WO-71)."""
+    import tempfile
+    src = ROOT / "skills" / "illuminate-concept" / "references" / "example.md"
+    m = re.search(r"````markdown\n(.*?)\n````", src.read_text(encoding="utf-8"), re.S)
+    if not m:
+        return [f"{src.name}: no ````markdown map block"]
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "Shop.md"
+        f.write_text(m.group(1) + "\n", encoding="utf-8")
+        return [f"skill example.md:{line}: {level} {code}: {msg}" for line, code, level, msg in check_map.check(f)]
 
 
 def theme_samples():

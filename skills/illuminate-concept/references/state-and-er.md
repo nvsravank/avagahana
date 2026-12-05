@@ -1,7 +1,5 @@
 # State diagrams and ER diagrams
 
-Full rules: `../../../docs/map-format.md`, "State diagrams", "ER diagrams", "Scenarios".
-
 ## State diagrams (`stateDiagram-v2`)
 
 How one thing changes over its life (an order, a job, a connection). Drawn as boxes:
@@ -98,9 +96,10 @@ erDiagram
   columns in the order that reads best and leave them. The order of the tables does
   move the picture (tables with as many relationships as each other are placed in the
   order they are written). When the lines tangle, try table orders as for box diagrams
-  (`boxes.md`, "Crossing arrows": when, and the draft script), with each layout and
+  (`crossings.md`: when, and the draft script), with each layout and
   each perspective. SQL query layouts follow dependency columns instead.
-- **Choose the layout from the numbers, before the walkthrough.** After writing the
+- **Write a layout in the first Write, from the schema's shape** (the last lines of this
+  item), then **check it with the numbers** before the walkthrough. After writing the
   diagram, render it with `--report` (or `draft_report()`): the report's `layouts` gives
   each layout (`hubs`, `flow`, `balanced`) its `crossings`, `linesBehind`, `overlaps`,
   `groupOverlaps`, `cutLabels`, `smallestText` and `aspect`. Pick the one with fewest
@@ -110,7 +109,8 @@ erDiagram
   only where that stop's part of the schema reads clearly better in another layout
   (`walkthroughs.md`). Say in the text which layout you chose and why, in a few words
   ("Balanced: 3 crossings against Hubs' 5").
-  With no page to draw it (`STATUS=none`), choose by the schema's shape: several facts
+  The shape, and the choice when no page can draw it (`STATUS=none`, or the server
+  cannot start): several facts
   sharing dimensions, no clear hub, or 30 tables and more: `balanced`; a chain of
   foreign keys (customer, order, order line, shipment): `flow`; one or two facts with
   their dimensions: leave Hubs.

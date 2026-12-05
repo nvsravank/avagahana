@@ -1,7 +1,7 @@
 # Walkthroughs (`## Walkthrough: <name>`)
 
 A story for one reader over the map's diagrams: a security review, a new joiner's first
-hour, what a release changes. Full rules: `../../../docs/map-format.md`, "Walkthrough".
+hour, what a release changes.
 
 ## Decide the story first
 
@@ -97,8 +97,6 @@ Read the calls and replies in order, including the retry branch.
 The retry reuses the idempotency key, so a repeated request does not create another
 charge. Follow both attempts through to confirmation.
 ````
-
-(These ids are in `examples/maps/shop-layers.md`.)
 
 - **Title** is the stop's heading in the panel, a takeaway; it defaults to the destination's name.
 - **Label** is the short name in the stop list; it defaults to the Title.

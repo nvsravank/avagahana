@@ -1,7 +1,5 @@
 # Change marks: a pull request, a branch or a proposal
 
-Full rules: `../../../docs/map-format.md`, "Planned changes" (the format's name for change marks).
-
 Mark what is added, changed or removed with the built-in classes `added`, `changed`,
 `removed`. They serve two requests:
 

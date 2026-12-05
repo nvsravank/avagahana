@@ -3,8 +3,7 @@
 How something moves through a system, step by step: Mermaid's own sequence diagram.
 A file may hold only a sequence (it opens as lifelines), or a sequence may be a further
 diagram that plays over a box diagram's view, which is usually clearer: the reader sees
-the request travel across the picture they already know. Full rules: `../../../docs/map-format.md`,
-"Sequences".
+the request travel across the picture they already know.
 
 ````markdown
 ## Checkout

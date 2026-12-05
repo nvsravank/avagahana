@@ -1,7 +1,6 @@
 # Lane diagrams (swim lanes)
 
-A flowchart followed by `## Lanes`: each step in the lane of whoever does it. The full
-rules are in `../../../docs/map-format.md`, "Lane diagrams".
+A flowchart followed by `## Lanes`: each step in the lane of whoever does it.
 
 ## When
 

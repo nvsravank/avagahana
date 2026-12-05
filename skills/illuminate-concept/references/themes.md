@@ -1,7 +1,7 @@
 # Themes: a brand or house style
 
-Full rules: `../../../docs/map-source.md`, "Themes of the maps folder", and every slot in
-`../../../format/theme-slots.json`.
+Every slot is listed in `../../../format/theme-slots.json`: read it only when writing a
+theme by hand.
 
 A theme supplies colours and a font; the diagram decides what they mean (branches,
 classes, levels). Themes of a maps folder live in its `.themes/` folder:

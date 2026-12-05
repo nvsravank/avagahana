@@ -1,9 +1,7 @@
 # Help a reader understand SQL
 
 Use a **flowchart overview**, backed by one ER definition catalogue. ER describes the
-schema; it is not the query's picture. Copy the shape of
-`examples/maps/query-expansion.md`. What the reader understands, and the viewer's
-behaviour, are in the "SQL query pictures" section of `docs/map-format.md`.
+schema; it is not the query's picture. Copy the shape of the map below.
 
 You write the meaningful overview, the shared schema and the mappings. The viewer reads
 the original SQL and builds the query's insides. Do not draw clauses or columns by hand.
@@ -83,8 +81,7 @@ erDiagram
 - **Stages:** a large query reads better with its CTEs grouped in subgraphs. These start
   closed, so the overview shows readable names.
 - **Walkthrough stops inside a CTE:** add a perspective with `#### Perspective options` and
-  `- Focus: <CTE box>`, then a `### Perspective: <name>` stop. See
-  `examples/maps/query-revenue-report.md`. To point at one part of that CTE, add `#### Stop options`
+  `- Focus: <CTE box>`, then a `### Perspective: <name>` stop. To point at one part of that CTE, add `#### Stop options`
   with `- Point to: JOIN 2` (also `FROM`, `WHERE`, `GROUP BY`, `Subquery 1`, `Output`,
   `Input 1 / WHERE`). Say in the stop's text what to see there; the checker proves the part exists.
 - **New SQL only:** put JOIN, ON and each further AND/OR on its own line. The viewer lays out

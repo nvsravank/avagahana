@@ -16,7 +16,8 @@ ask for text only. The text answers; the map shows it.
 
 ## Locate the plugin and maps
 
-- The plugin root is two directories above this `SKILL.md` (`skills/illuminate-concept/SKILL.md`).
+- The plugin root is two directories above this `SKILL.md` (`skills/illuminate-concept/SKILL.md`):
+  the checker is `<this skill's folder>/../../format/check_map.py`, not inside the skill folder.
   Resolve it from the absolute skill file path supplied by the agent, not from the
   current working directory. Use that installed root for every bundled command.
 - Maps folder: use `AVAGAHANA_MAP_DIR` from the command environment when set; otherwise
@@ -28,6 +29,9 @@ ask for text only. The text answers; the map shows it.
   or subject area the map belongs to (`Shop`, `OAuth`); reuse an existing one when it
   fits. Paths passed to the relay are relative to the maps folder, with forward slashes.
   Read existing maps before editing.
+- **A folder the user names** ("save it in `output/`") is relative to the folder they
+  asked from (the current working directory), not to the code you are reading: save
+  there, as `<that folder>/<Name>.md`, and show it with `--maps-dir` set to that folder.
 - In commands below, replace `<plugin root>` and `<maps folder>` with the resolved
   absolute paths. They are notation, not environment variables or client substitutions.
   Quote each path as a single argument. Commands need Python 3.9 or later (`python3`), tested on 3.9 and 3.15.
@@ -35,12 +39,14 @@ ask for text only. The text answers; the map shows it.
 
 ## The loop, every time you write a map
 
-1. **Read the reference** for each kind you will draw, before writing anything: the table
-   below names it (`references/<file>.md`, beside this file). The rules for each kind are
-   there, not here; a map written without them misses parts the reader needs.
-2. **Write** the file, with each kind's must-haves from the table. Its first line is the
-   marker `<!-- Avagahana map: change it with the illuminate-concept skill -->`, then the
-   `# Title`. When you change a map that has no marker, add it.
+1. **Read the references** for every kind you will draw, in one call (`cat` them
+   together), before writing anything: the table below names them (`references/<file>.md`,
+   beside this file). The rules for each kind are there, not here; a map written without
+   them misses parts the reader needs. For a map of real code, or one with a walkthrough,
+   read `references/example.md` too: one whole map, every part in its place.
+2. **Write** the whole file in one Write, with each kind's must-haves from the table. Its
+   first line is the marker `<!-- Avagahana map: change it with the illuminate-concept skill -->`,
+   then the `# Title`. When you change a map that has no marker, add it.
 3. **Verify the text**: `python3 "<plugin root>/format/check_map.py" "<maps folder>/<Topic>/<Name>.md"`.
    It prints `OK` or one line per problem and exits 1 on any. It is strict: fix every
    problem and run it again. Warnings pass, but read them (an unknown id is usually a
@@ -74,7 +80,7 @@ one line per problem; `themes.py`: JSON); the reference named says the options.
 |---|---|---|
 | Check the text | `python3 "<plugin root>/format/check_map.py" "<maps folder>/<Topic>/<Name>.md"` | nothing |
 | Show the map to the user | `python3 "<plugin root>/relay-server/serve_maps.py" --maps-dir "<maps folder>" --map "<Topic>/<Name>.md"` | nothing; prints the link to open |
-| Move open pages to a place | `python3 "<plugin root>/relay-server/show.py" "<Topic>/<Name>.md" --maps-dir "<maps folder>" ...` (below) | an open page |
+| Move open pages to a place | `python3 "<plugin root>/relay-server/show.py" "<Topic>/<Name>.md" --maps-dir "<maps folder>" ...` (`references/show.md`) | an open page |
 | Check the layout | `python3 "<plugin root>/relay-server/render.py" "<Topic>/<Name>.md" --maps-dir "<maps folder>" --out "<file>.svg" --report` (`references/render.md`) | an open page |
 | A picture (SVG, PNG) | `render.py`, as above, without `--report` (`references/render.md`) | an open page |
 | One file to send (a snapshot) | `python3 "<plugin root>/relay-server/pack.py" "<Topic>/<Name>.md" --maps-dir "<maps folder>" --out "<file>.html"` (`references/render.md`, "Sending a map") | nothing |
@@ -125,9 +131,10 @@ are a guide; most subjects need more than one row.
 | What changed since vX.Y; this version of the map against the last | the map, compared with its earlier file | the same ids in both versions | `references/compare.md` |
 | A guided reading for the security team; a tour for a new joiner | `## Walkthrough: <name>` | each stop a `### Perspective:`, `### Diagram:`, `### Sequence:`, `### Scenario:` or `### Deployment:` heading naming an item of the map, with what to notice | `references/walkthroughs.md` |
 
-Read the reference before writing that kind; the full format is
-`../../docs/map-format.md` (read it for anything the references do not cover). Use
-Mermaid's own syntax: a map is valid Mermaid, so GitHub draws it too.
+Everything needed to write a map is in these references and `references/example.md`.
+Read `../../docs/map-format.md` only for a checker problem the references do not explain,
+and then only its section for that problem; never read the plugin's `examples/` folder.
+Use Mermaid's own syntax: a map is valid Mermaid, so GitHub draws it too.
 For a whole codebase, or what a release changes across it, use the trace-architecture
 skill. SQL the reader does not explain yet is a warning, not an error: keep the SQL and
 explain it in a note.
@@ -210,34 +217,11 @@ Card charge with an idempotency key, so a retry never charges twice.
 ## Walkthroughs: a story for one audience
 
 When a reader needs a story through the map (a security review, a new joiner, a
-question), add a `## Walkthrough: <name>` section to the file (the end of the file is
-fine). A walk tells one story, answer first, and visits only the diagrams that story
-needs; several stories make several short walks, and a map with no such reader needs none. Each stop is a
-`### <Kind>: <name>` heading, in the order written: `Diagram`, `Perspective`, `Deployment`,
-`Scenario` or `Sequence`, then the item's name as its heading gives it. The Markdown
-under the stop says what to notice there. Every stop on a box or ER diagram is its own
-perspective, made for that stop, except an opening stop that shows the whole picture.
-The reader moves through the stops with Previous and Next; nothing plays by itself. Only
-items of this map can be stops, and the checker names any it cannot find. How to pick and
-order stops and write the notes: `references/walkthroughs.md`.
+question), add a `## Walkthrough: <name>` section: one story, answer first, visiting only
+the diagrams it needs. How to pick stops and write them: `references/walkthroughs.md`.
 
-## Move the reader's page
-
-`python3 "<plugin root>/relay-server/show.py" "<Topic>/<Name>.md" --maps-dir "<maps folder>" [options]`
-moves every open page to that place while you explain it:
-
-- `--node <id>` point at a node; `--focus <id>` drill into a box first; `--page <id>`
-  open the node's page (its note, arrows, perspectives and linked diagrams).
-- `--part <heading anchor>` one of the file's further diagrams (`## Orders service` is
-  `orders-service`); `--view <name>` a perspective; `--env <name>` a deployment;
-  `--layout mindmap|org|list|boxes|layers|hubs|flow|balanced|lifelines`.
-- `--seq <anchor> --step N` play a sequence or a scenario at step N (see the references);
-  `--colour-by changes` open a map with change marks in its Changes colouring.
-- `--before <file>` compare with an earlier version of the map (`references/compare.md`).
-
-It prints `STATUS=shown` (done), `STATUS=none URL=...` (no page is open: give the user
-the link and open it), `STATUS=not_running` (run step 4 first) or `STATUS=failed
-ERROR=...` (a bad map path, node id or option).
+To move the reader's open page to a node, a perspective or a sequence step while you
+explain it: `references/show.md`.
 
 The viewer remembers what each reader has seen and marks what changed since: never add
 notes or classes to say "this is new".
