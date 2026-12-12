@@ -1359,6 +1359,9 @@ errors. The viewer warns without refusing to draw. Evidence may contain ordinary
 Markdown explaining a trust judgment, with or without structured references.
 A Sources registry is required only when a structured reference uses it. A valid citation does not prove
 an agent's interpretation, remote access, or present-day freshness.
+Freshness can be checked on request: `format/check_drift.py` compares each citation's
+pinned commit with a local checkout and lists citations whose code changed or moved
+(`format/README.md`). Neither the checker nor the viewer runs it.
 
 Trust visibility is a runtime preference, not a map section. Interactive HTML keeps
 the reader's current selection separately from the unchanged source text. SVG, PNG and print

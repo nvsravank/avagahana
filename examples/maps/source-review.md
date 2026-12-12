@@ -52,7 +52,7 @@ The standalone checker reads the map format before a map is shown.
 
 - Source: [Avagahana](#revision-reviewed)
   - File: atlas/app.js
-  - Lines: 13-19
+  - Lines: 13
   - Supports: Imports mount from the viewer's public entry.
 
 ## Sources
@@ -68,5 +68,5 @@ that revision even as the repository moves forward.
 #### Revision: reviewed
 
 - Branch: master
-- Commit: 776697f735cb844f1ff795e912c49b6c0d4c57b8
-- Reviewed: 2026-11-03
+- Commit: dfc14841a6f21fe8face66f488b657a8d395f8d1
+- Reviewed: 2026-12-12

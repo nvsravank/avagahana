@@ -50,3 +50,24 @@ viewer.
 `style-samples.json` tests the targeted CSS, colour and shadow grammars in Python
 and JavaScript. The shared policy is `map-viewer/themes/style-policy.js`, a
 JSON-compatible module Python reads as data. Full rules: [Theme styling](../docs/theme-styling.md).
+
+## Evidence drift (on request)
+
+```
+python3 format/check_drift.py <map.md> [--repo alias=path ...] [--against <ref>] [--all-revisions] [--json]
+```
+
+Lists the Evidence citations whose code changed since their pinned commit, in a local Git
+checkout given per repository alias (the current folder for a map with one Git
+repository): `evidence-lines-changed`, `evidence-lines-moved` (with the new range),
+`evidence-file-changed`, `evidence-file-moved`, `evidence-file-gone`,
+`evidence-commit-missing` (a shallow clone). Whitespace is ignored. Only the newest revision
+of each repository is checked unless `--all-revisions`; a repository with no checkout is
+listed as not checked. A `Version control: none` repository given with `--repo` is checked
+by each citation's SHA-256.
+
+It is not part of checking a map: `check_map.py` and the viewer never run it, and its codes
+are not in `problems.json`. An agent runs it when asked to re-check a kept map
+(`skills/illuminate-concept/references/evidence.md`). It writes nothing, never fetches,
+reads only committed code, and runs git with external diff, textconv and fsmonitor off.
+Exits 0 whatever it finds, 2 when it cannot run. Tests: `scripts/test_drift.py`.

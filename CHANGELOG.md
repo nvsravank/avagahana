@@ -7,6 +7,12 @@ marked **Contract**.
 
 ## Unreleased
 
+## 0.3.7 (2026-12-12)
+
+- An evidence drift check, `format/check_drift.py` (WO-72): given a local checkout, it lists
+  the citations whose code changed, moved to other lines (with the new range), was renamed or
+  deleted since the pinned commit. The agent runs it when asked to re-check a kept map.
+
 ## 0.3.6 (2026-12-04)
 
 - The skills read less before writing a map: one complete example map replaces the pointers

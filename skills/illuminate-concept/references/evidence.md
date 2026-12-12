@@ -118,6 +118,30 @@ Azure Repos or TFS file link as `?path=/file&version=GC<full commit>`. A URL nev
 credentials or another query. With no URL, the reader still gets the repository, commit,
 file and lines.
 
+## Re-checking a kept map (only when asked)
+
+Only when the user asks to refresh, update or re-check an existing map, never when writing,
+showing or rendering one, run the drift check with a local checkout per repository alias:
+
+```
+python3 "<plugin root>/format/check_drift.py" "<map>" --repo service=/path/to/checkout
+```
+
+It compares each citation's pinned commit with `HEAD` (`--against <ref>` for a branch or
+tag) and prints one line per citation that no longer points at the same code. Then:
+
+- `evidence-lines-moved`: the same code at new lines. Set Lines to the range it gives.
+- `evidence-file-moved`: set File to the new path (a line result may follow for it).
+- `evidence-lines-changed`, `evidence-file-changed`, `evidence-file-gone`: re-read that code.
+  If the claim still holds, cite the new lines; if not, change the claim, or lower its
+  confidence mark and say why in its Evidence.
+- `evidence-commit-missing`: the checkout lacks the commit (a shallow clone); ask the user
+  to fetch its history. Do not fetch for them.
+
+After re-reading, set the revision's Commit (and Reviewed) to the commit you checked
+against, so every citation in it points at that commit. A clean run does not prove a claim:
+it can rest on code it does not cite.
+
 ## What the reader can do
 
 The Evidence button beside Info opens the confidence key and the list of sources, and

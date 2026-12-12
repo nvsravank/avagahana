@@ -84,6 +84,7 @@ one line per problem; `themes.py`: JSON); the reference named says the options.
 | Check the layout | `python3 "<plugin root>/relay-server/render.py" "<Topic>/<Name>.md" --maps-dir "<maps folder>" --out "<file>.svg" --report` (`references/render.md`) | an open page |
 | A picture (SVG, PNG) | `render.py`, as above, without `--report` (`references/render.md`) | an open page |
 | One file to send (a snapshot) | `python3 "<plugin root>/relay-server/pack.py" "<Topic>/<Name>.md" --maps-dir "<maps folder>" --out "<file>.html"` (`references/render.md`, "Sending a map") | nothing |
+| Re-check a kept map's evidence (only when asked) | `python3 "<plugin root>/format/check_drift.py" "<maps folder>/<Topic>/<Name>.md" --repo <alias>=<checkout>` (`references/evidence.md`, "Re-checking a kept map") | a local Git checkout |
 | List themes | `python3 "<plugin root>/relay-server/themes.py" list --maps-dir "<maps folder>"` (`references/themes.md`) | nothing |
 
 A walkthrough's reading page has no command: the reader makes it with the walkthrough
