@@ -28,7 +28,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from serve_maps import COLOUR_BY, DEFAULT_PORT, MAP_DIR_ENV, find_running, map_url, resolve_maps_dir, status_line  # noqa: E402
+from serve_maps import COLOUR_BY, DEFAULT_PORT, MAP_DIR_ENV, find_running, map_url, read_key, resolve_maps_dir, status_line  # noqa: E402
 
 
 def main(argv=None) -> int:
@@ -91,7 +91,7 @@ def main(argv=None) -> int:
     except Exception as exc:  # noqa: BLE001
         print(status_line("failed", error=exc))
         return 1
-    url = map_url(port, args.map, layout=args.layout, part=args.part, focus=args.focus, node=args.node, page=args.page, view=args.view, env=args.env,
+    url = map_url(port, args.map, key=read_key(port, maps_dir), layout=args.layout, part=args.part, focus=args.focus, node=args.node, page=args.page, view=args.view, env=args.env,
                   seq=args.seq, step=args.step if args.seq else None, colourBy=args.colour_by, theme=args.theme, trustMarks=None if args.trust_marks is None else args.trust_marks == "show")
     print(status_line("shown" if delivered else "none", url=url))
     return 0

@@ -11,12 +11,13 @@
 // agent can ask this page for a picture of a map (render.js): it is drawn in a hidden
 // second viewer, so the one on screen never moves.
 import { mount, applyTheme } from '../map-viewer/index.js';
-import { parseHash, buildHash, ownMapLink, namesPlace } from './hash.js';
+import { parseHash, buildHash, ownMapLink, namesPlace, takeKey } from './hash.js';
 import { detectServer, serverSource, folderSource, canPickFolder, pickFolder, rememberedFolder, allowFolder } from './sources.js';
 import { mapPanel } from './tree.js';
 import { contentsBar } from './bar.js';
 import { serverThemes, folderThemes } from './themes.js';
 import { answerRender } from './render.js';
+import { selectionPanel } from './selection.js';
 
 const base = new URL('./', location.href);
 const screenEl = document.getElementById('screen');
@@ -34,6 +35,20 @@ let pendingNavigation = 0;
 let seq = 0;             // the latest openMap call; older ones give way
 
 const info = await detectServer(base);
+// this run's key (WO-73): the relay prints it in the URL's fragment; kept for this relay,
+// taken out of the address bar so a copied link never carries it
+const KEY_STORE = 'avagahana-relay-key';
+let relayKey = null;
+{
+  const taken = takeKey(location.hash);
+  if (taken.key) {
+    relayKey = taken.key;
+    history.replaceState(null, '', location.pathname + location.search + taken.hash);
+    try { localStorage.setItem(KEY_STORE, relayKey); } catch (_) { /* private mode: this tab only */ }
+  } else {
+    try { relayKey = localStorage.getItem(KEY_STORE); } catch (_) { relayKey = null; }
+  }
+}
 const first = parseHash(location.hash);
 // the maps folder's themes: from the relay now; from a folder once it is opened
 let themeSet = info?.capabilities.includes('themes') ? await serverThemes(base) : null;
@@ -50,6 +65,7 @@ const bar = contentsBar(document.getElementById('bar'), {
   onPick: (state) => viewer.setState(state),
 });
 let pageTheme = null;
+let sel = null;          // the reader's picks for the agent (selection.js), on a relay only
 await mountViewer();
 
 // The viewer, with the folder's themes. A folder opened later that brings themes of its
@@ -86,7 +102,13 @@ async function mountViewer() {
     onPickBefore: (path) => { if (shown) location.hash = buildHash(shown.path, viewer.state, null, path); },
   });
   // the bar and the page behind everything follow the viewer's theme and appearance
+  // the reader's picks for the agent (WO-73): on a relay that offers them; live is set
+  // once the key is checked and the event stream opens
+  if (info?.capabilities.includes('selection') && !sel) {
+    sel = selectionPanel({ bar: document.getElementById('bar'), area: document.getElementById('selArea'), viewer, applyTheme });
+  }
   viewer.on('theme', (t) => {
+    sel?.setTheme(t);
     bar.setTheme(t);
     pageTheme?.release();
     pageTheme = applyTheme(document.documentElement, t.id, { appearance: t.appearance });
@@ -100,6 +122,7 @@ async function mountViewer() {
     picker.setComparing(!!viewer.state.edition);
     bar.setTitle(title);
     bar.setState(viewer.state);
+    sel?.update(viewer.state);
     document.title = `${title} · Avagahana`;
     // the viewer reports state only when it differs, and the last map's may match
     history.replaceState(null, '', buildHash(path, viewer.state, null, picked));
@@ -107,6 +130,7 @@ async function mountViewer() {
   // state -> URL, without a history entry (opening another map adds one, in goTo)
   viewer.on('state', (s) => {
     bar.setState(s);
+    sel?.update(s);
     picker.setComparing(!!s.edition);
     if (shown) history.replaceState(null, '', buildHash(shown.path, s, null, picked));
   });
@@ -120,7 +144,7 @@ addEventListener('hashchange', () => {
   else { picker.close(); openMap(h.path, h.state, h.prefs, h.before || null); }   // a failed open shows the list again
 });
 
-if (info) start(serverSource(base, info));
+if (info) start(serverSource(base, info, fetch, { key: relayKey }));
 else startFolder();
 
 // ---------- sources ----------
@@ -152,6 +176,19 @@ async function start(src) {
     again.addEventListener('click', () => choose());
     const name = Object.assign(document.createElement('span'), { textContent: `Folder: ${source.name}` });
     picker.setFooter(name, again);
+  }
+  if (sel && src.selection) {
+    // live while the stream is open and the relay takes this page's key, checked on each
+    // (re)connect: a relay started again has a new key, and an old page stays off
+    let open = false;
+    stops.push(src.onLive(async (on) => {
+      const now = on && await src.keyOk();
+      if (source !== src) return;
+      open = now;
+      sel.setLive(now);
+    }));
+    stops.push(() => sel.setLive(false));
+    stops.push(src.onSelection((d) => { if (source === src && open) sel.answer(d, { source: src, shown }); }));
   }
   stops.push(source.watch(() => { if (source === src) onChange(); }));
   if (source.onShow) stops.push(source.onShow((d) => { if (source === src) onShow(d); }));

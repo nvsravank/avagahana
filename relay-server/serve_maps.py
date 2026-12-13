@@ -32,9 +32,16 @@ Serves, on 127.0.0.1 only:
   POST /api/render      {path, state?, theme?, appearance?, look?, format?, width?|scale?, background?, report?}:
                         one open page draws it and sends the file back (render.py)
   POST /api/render/<id>/claim, POST /api/render/<id>   the page's side of a render
+  POST /api/selection   (key) what the reader picked in the open page: one page answers (selection.py, WO-73)
+  POST /api/selection/<id>/claim, POST /api/selection/<id>   (key) the page's side of it
+  POST /api/selection/key   {ok}: whether the X-Avagahana-Key sent is this run's (a page checks its key)
   POST /api/open        {"url"}: open a link in the default browser   (not with --no-open)
   POST /api/shutdown    stop the server                               (not with --no-shutdown)
 The server depends on nothing inside atlas/ or map-viewer/: without them the API works.
+
+(key): the request carries this run's key in X-Avagahana-Key. The key is random per run;
+the server writes it, with the maps folder, to a file only this user can read (key_file());
+the URLs it prints carry it in the fragment (#...key=), which a browser never sends on.
 """
 from runtime import require_python
 require_python()
@@ -131,6 +138,9 @@ RENDER_FIRST_CLAIM_S = 3   # no page claimed it by then: none is really open (a 
                            # counts as listening until the next heartbeat finds it gone)
 RENDER_MAX_BYTES = 96 * 1024 * 1024   # a page's answer (a big PNG, base64)
 MAX_PX = 16000             # a picture's longest side (the browser's canvas limit)
+SELECTION_WAIT_S = 6       # how long the agent's selection request waits for a page
+KEY_HEADER = "X-Avagahana-Key"
+SELECTION_MAX_BYTES = 256 * 1024   # a page's answer: ids, labels, state
 
 
 NO_MAPS_DIR = f"no maps folder: pass --maps-dir or set {MAP_DIR_ENV}"
@@ -212,13 +222,56 @@ def scan(maps_dir: Path) -> dict:
     return {"state": digest.hexdigest()[:16], "maps": maps}
 
 
-def map_url(port: int, map_rel=None, **params) -> str:
-    """The atlas URL for a map, e.g. http://127.0.0.1:18300/#/Topic/Map.md?node=n3"""
+def map_url(port: int, map_rel=None, key=None, **params) -> str:
+    """The atlas URL for a map, e.g. http://127.0.0.1:18300/#/Topic/Map.md?node=n3.
+    key: this run's key (WO-73), carried in the fragment, never sent to a server."""
     url = f"http://127.0.0.1:{port}/"
     if not map_rel:
-        return url
-    query = urlencode({k: ("1" if v else "0") if k == "trustMarks" else v for k, v in params.items() if v or (k == "trustMarks" and isinstance(v, bool))})
+        return url + (f"#key={key}" if key else "")
+    query = urlencode({k: ("1" if v else "0") if k == "trustMarks" else v for k, v in {**params, "key": key}.items() if v or (k == "trustMarks" and isinstance(v, bool))})
     return url + "#/" + quote(map_rel) + (f"?{query}" if query else "")
+
+
+# ---------- the run's key (WO-73) ----------
+def key_file(port: int) -> Path:
+    """Where a relay on this port keeps its key: the user's own temporary folder."""
+    return Path(tempfile.gettempdir()) / f"avagahana-relay-{port}.key"
+
+
+def write_key(port: int, maps_dir: Path, key: str):
+    """Write {root, key} readable by this user only (a fresh file, never through a link)."""
+    path = key_file(port)
+    tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        tmp.unlink()
+    except OSError:
+        pass
+    fd = os.open(str(tmp), flags, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"root": str(maps_dir), "key": key}, f)
+    os.replace(str(tmp), str(path))
+
+
+def read_key(port: int, maps_dir: Path):
+    """The key of the relay on this port serving maps_dir, or None."""
+    try:
+        data = json.loads(key_file(port).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or data.get("root") not in (str(maps_dir), str(Path(maps_dir).resolve())) or not isinstance(data.get("key"), str):
+        return None
+    return data["key"]
+
+
+def drop_key(port: int, key: str):
+    """Remove the key file if it is still this run's."""
+    path = key_file(port)
+    try:
+        if json.loads(path.read_text(encoding="utf-8")).get("key") == key:
+            path.unlink()
+    except (OSError, ValueError, AttributeError):
+        pass
 
 
 # ---------- what a picture shows (show and render share it) ----------
@@ -543,6 +596,8 @@ class Relay:
         self.idle_s = idle_minutes * 60
         self.hub = Hub()
         self.renders = Renders()
+        self.selections = Renders()   # the agent's "what is picked", answered like a render (WO-73)
+        self.key = secrets.token_urlsafe(24)
         self.last_request = time.time()
         self.stopping = threading.Event()
         self.tree_state = scan(self.maps_dir)["state"] if self.maps_dir.is_dir() else ""
@@ -560,7 +615,7 @@ class Relay:
         return hashlib.sha256(str(self.maps_dir).encode("utf-8")).hexdigest()
 
     def capabilities(self) -> list:
-        caps = ["tree", "map", "events", "show", "render", "themes", "before", "draft"]
+        caps = ["tree", "map", "events", "show", "render", "themes", "before", "draft", "selection"]
         if self.can_open:
             caps.append("open")
         if self.can_shutdown:
@@ -594,6 +649,10 @@ def make_handler(relay: Relay):
         def _host_ok(self) -> bool:
             host = (self.headers.get("Host") or "").lower()
             return host in (f"127.0.0.1:{relay.port}", f"localhost:{relay.port}")
+
+        def _key_ok(self) -> bool:
+            got = self.headers.get(KEY_HEADER) or ""
+            return secrets.compare_digest(got.encode("utf-8"), relay.key.encode("utf-8"))
 
         def _origin_ok(self) -> bool:
             origin = self.headers.get("Origin")
@@ -685,6 +744,17 @@ def make_handler(relay: Relay):
             m = re.fullmatch(r"/api/render/([0-9a-f]{16})(/claim)?", path)
             if m:
                 return self._render_claim(m.group(1)) if m.group(2) else self._render_answer(m.group(1))
+            if path == "/api/selection/key":   # a page checks the key it was given: an answer, not an error
+                return self.send_json(200, {"ok": self._key_ok()})
+            if path == "/api/selection" or path.startswith("/api/selection/"):
+                if not self._key_ok():
+                    return self.send_json(403, {"error": "this needs the relay's key"})
+                if path == "/api/selection":
+                    return self._selection()
+                m = re.fullmatch(r"/api/selection/([0-9a-f]{16})(/claim)?", path)
+                if not m:
+                    return self.not_found()
+                return self._selection_claim(m.group(1)) if m.group(2) else self._selection_answer(m.group(1))
             if path == "/api/open":
                 if not relay.can_open:
                     return self.send_json(403, {"error": "opening links is disabled on this server"})
@@ -785,6 +855,39 @@ def make_handler(relay: Relay):
                 return self.send_json(422, {"error": str(result["error"])[:500]})
             return self.send_json(200, {"status": "rendered", **result})
 
+        def _selection(self):
+            """The agent asks what the reader picked: one open page answers with its map,
+            place and picks. Waits up to SELECTION_WAIT_S. (WO-73)"""
+            if not relay.hub.count():
+                return self.send_json(200, {"status": "none"})
+            rid = relay.selections.open()
+            relay.hub.broadcast("selection", {"id": rid, "pages": relay.hub.count()})
+            result = relay.selections.wait(rid, SELECTION_WAIT_S)
+            if result and result.get("unclaimed"):
+                return self.send_json(200, {"status": "none"})
+            if result is None:
+                return self.send_json(504, {"error": f"no page answered in {SELECTION_WAIT_S} s"})
+            return self.send_json(200, {"status": "selected", **result})
+
+        def _selection_claim(self, rid):
+            got = relay.selections.claim(rid)
+            if got is None:
+                return self.not_found()
+            return self.send_json(200 if got else 409, {"claimed": bool(got)})
+
+        def _selection_answer(self, rid):
+            """The page's answer: {path, title, mtime, size, state, picks}."""
+            body = self.read_json(SELECTION_MAX_BYTES)
+            if body is None:
+                return self.send_json(400, {"error": "a JSON object is expected"})
+            keep = {k: body[k] for k in ("path", "title", "mtime", "size", "state", "picks", "edition") if k in body}
+            picks = keep.get("picks")
+            if picks is not None and (not isinstance(picks, list) or len(picks) > 500 or not all(isinstance(p, dict) for p in picks)):
+                return self.send_json(400, {"error": "picks must be a list of objects"})
+            if not relay.selections.answer(rid, keep):
+                return self.not_found()
+            return self.send_json(200, {"ok": True})
+
         def _render_claim(self, rid):
             got = relay.renders.claim(rid)
             if got is None:
@@ -853,6 +956,10 @@ def run(relay: Relay, srv: Server):
     """Serve until shutdown or idle; stops the watcher and closes event streams."""
     watcher = threading.Thread(target=relay.watch, daemon=True)
     watcher.start()
+    try:
+        write_key(relay.port, relay.maps_dir, relay.key)
+    except OSError:
+        pass   # no key file: selection.py says so; everything else works
 
     def reaper():
         while not relay.stopping.wait(30):
@@ -868,6 +975,7 @@ def run(relay: Relay, srv: Server):
         relay.stopping.set()
         relay.hub.close()
         srv.server_close()
+        drop_key(relay.port, relay.key)
 
 
 def probe(port: int):
@@ -939,7 +1047,7 @@ def main(argv=None) -> int:
         except OSError as exc:
             print(status_line("failed", port=args.port, error=exc), flush=True)
             return 1
-        print(status_line("started", url=map_url(args.port, args.map)), flush=True)
+        print(status_line("started", url=map_url(args.port, args.map, key=relay.key)), flush=True)
         run(relay, srv)
         return 0
 
@@ -951,7 +1059,7 @@ def main(argv=None) -> int:
             if found.get("config") != _relay_from(args, maps_dir, candidate).config():
                 print(status_line("failed", error="running server has different settings; stop it before restarting"))
                 return 1
-            print(status_line("reused", url=map_url(candidate, args.map)))
+            print(status_line("reused", url=map_url(candidate, args.map, key=read_key(candidate, maps_dir))))
             return 0
         if found is None and port is None:
             port = candidate
@@ -978,7 +1086,11 @@ def main(argv=None) -> int:
     while time.time() < deadline:
         time.sleep(0.2)
         if find_running(maps_dir, port) == port:
-            print(status_line("started", url=map_url(port, args.map)))
+            for _ in range(10):   # the key file is written as serving starts
+                if read_key(port, maps_dir):
+                    break
+                time.sleep(0.1)
+            print(status_line("started", url=map_url(port, args.map, key=read_key(port, maps_dir))))
             return 0
         if proc.poll() is not None:
             break

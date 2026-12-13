@@ -7,6 +7,18 @@ marked **Contract**.
 
 ## Unreleased
 
+## 0.3.8 (2026-12-12)
+
+- **Contract:** the user points, the agent sees (WO-73). In the live atlas, Shift-click picks
+  boxes, nodes and lines in any diagram; with two or more, each gets a ring and its order
+  number, and a button at the right of the bar lists them. Say what you want in the
+  conversation; the agent reads the picks with `relay-server/selection.py` and edits the map.
+  While the atlas is live with nothing picked, a green dot shows at the right of the bar.
+- **Contract (viewer):** `pickMarks` (mount option and `setPrefs`, off by default) and
+  `viewer.describe(ids)`.
+- **Contract (relay):** a `selection` capability, its endpoints and event. Each run makes a
+  random key, kept in a file only the user can read; the selection endpoints need it.
+
 ## 0.3.7 (2026-12-12)
 
 - An evidence drift check, `format/check_drift.py` (WO-72): given a local checkout, it lists

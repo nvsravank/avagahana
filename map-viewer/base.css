@@ -233,6 +233,11 @@ svg.mmv-plan { flex: none; vertical-align: middle; margin-right: 4px; overflow: 
 .mmv-mark { fill: none; }
 .mmv-mark-hit { stroke: var(--mmv-highlight); stroke-width: 2.5; }
 .mmv-mark-sel { stroke: var(--mmv-ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
+/* pick marks (WO-73): a host's pickMarks; ink, a fixed style, never in an export */
+.mmv [data-mmv=picks] { pointer-events: none; }
+.mmv .mmv-pick-ring { fill: none; stroke: var(--mmv-ink); stroke-width: 2.5; paint-order: stroke; filter: drop-shadow(0 0 2px color-mix(in srgb, var(--mmv-bg) 80%, transparent)); }
+.mmv .mmv-pick-num circle { fill: var(--mmv-ink); stroke: var(--mmv-bg); stroke-width: 1.5; }
+.mmv .mmv-pick-num text { fill: var(--mmv-bg); font: 700 11px/1 var(--mmv-font, system-ui, sans-serif); }
 
 /* relations */
 .mmv-rel { fill: none; stroke: var(--mmv-link); stroke-width: 2; stroke-dasharray: 6 4; }

@@ -44,7 +44,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from serve_maps import COLOUR_BY, DEFAULT_PORT, MAP_DIR_ENV, RENDER_WAIT_S, find_running, map_url, resolve_maps_dir, status_line  # noqa: E402
+from serve_maps import COLOUR_BY, DEFAULT_PORT, MAP_DIR_ENV, RENDER_WAIT_S, find_running, map_url, read_key, resolve_maps_dir, status_line  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "format"))
 from check_map import seq_names  # noqa: E402
 
@@ -79,7 +79,7 @@ def draft_report(map_path, text, *, maps_dir=None, port=DEFAULT_PORT, **state):
     if error:
         raise RenderError(error)
     if answer.get("status") == "none":
-        raise RenderError(f"no page is open: open {map_url(_ports[key], map_path)}")
+        raise RenderError(f"no page is open: open {map_url(_ports[key], map_path, key=read_key(_ports[key], folder))}")
     if not answer.get("draft"):
         raise RenderError("the open page drew the map, not the draft: reload the page (and restart an older relay)")
     return answer.get("report") or {}
@@ -242,7 +242,7 @@ def main(argv=None) -> int:
             print(status_line("failed", error=error))
             return 1
         if got.get("none"):
-            print(status_line("none", url=map_url(port, args.map, part=args.part, view=args.view, env=args.env, focus=args.focus, layout=args.layout)))
+            print(status_line("none", url=map_url(port, args.map, key=read_key(port, maps_dir), part=args.part, view=args.view, env=args.env, focus=args.focus, layout=args.layout)))
             return 0
         warnings += got["answer"].get("problems") or []
         print(status_line("rendered", file=out, report=got["report"], warning="; ".join(warnings) or None))
@@ -254,7 +254,7 @@ def main(argv=None) -> int:
         print(status_line("failed", error=error))
         return 1
     if first.get("none"):
-        print(status_line("none", url=map_url(port, args.map, seq=args.seq, step=1)))
+        print(status_line("none", url=map_url(port, args.map, key=read_key(port, maps_dir), seq=args.seq, step=1)))
         return 0
     count = first["answer"].get("steps") or 1
     steps = step_range(args.steps, count)

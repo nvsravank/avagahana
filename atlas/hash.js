@@ -102,3 +102,15 @@ export function ownMapLink(href, pageHref) {
   if (!sameHost || u.protocol !== page.protocol || dir(u.pathname) !== dir(page.pathname)) return null;
   return parseHash(u.hash);
 }
+
+// The relay run's key in a URL's fragment (WO-73): '#key=K', or 'key=K' among a map link's
+// parameters. -> {key, hash}: the key (or null) and the fragment without it, so the address
+// bar and any link copied from it never carry the key.
+const KEY_RE = /([#?&])key=([A-Za-z0-9_-]{16,64})&?/;
+export function takeKey(hash) {
+  const h = String(hash || '');
+  const m = h.match(KEY_RE);
+  if (!m) return { key: null, hash: h };
+  const rest = h.replace(KEY_RE, (all, lead) => lead).replace(/[?&]$/, '');
+  return { key: m[2], hash: rest === '#' ? '' : rest };
+}

@@ -4,7 +4,8 @@
 //
 // folderSource runs against a real folder handle from the browser's private file
 // system (OPFS), the same kind of handle the folder picker returns.
-import { parseHash, buildHash, ownMapLink, namesPlace } from '../hash.js';
+import { parseHash, buildHash, ownMapLink, namesPlace, takeKey } from '../hash.js';
+import { pickIds } from '../selection.js';
 import { detectServer, serverSource, folderSource } from '../sources.js';
 import { mapPanel } from '../tree.js';
 import { navigationTests } from './navigation.js';
@@ -56,6 +57,17 @@ try {
   h = parseHash(buildHash('a.md', { layout: 'layers', part: 'data', walkthrough: 'A first read', stop: 3 }));
   check('hash: the walk and its stop, round trip (WO-68)', h.state.walkthrough === 'A first read' && h.state.stop === 3 && h.state.part === 'data', show(h.state));
   check('hash: a walk with no stop is its first', parseHash('#/a.md?walk=Main').state.stop === 1);
+  // the relay run's key (WO-73): taken out of the fragment, the rest kept
+  const K = 'abcdefghijklmnop_-12';
+  check('key: alone in the fragment', same(takeKey(`#key=${K}`), { key: K, hash: '' }), show(takeKey(`#key=${K}`)));
+  check('key: a map link\'s only parameter', same(takeKey(`#/a.md?key=${K}`), { key: K, hash: '#/a.md' }), show(takeKey(`#/a.md?key=${K}`)));
+  check('key: last among parameters', same(takeKey(`#/a.md?node=n3&key=${K}`), { key: K, hash: '#/a.md?node=n3' }), show(takeKey(`#/a.md?node=n3&key=${K}`)));
+  check('key: first among parameters', same(takeKey(`#/a.md?key=${K}&node=n3`), { key: K, hash: '#/a.md?node=n3' }), show(takeKey(`#/a.md?key=${K}&node=n3`)));
+  check('key: none, or too short, leaves the fragment', same(takeKey('#/a.md?node=n3'), { key: null, hash: '#/a.md?node=n3' }) && takeKey('#key=short').key === null);
+  check('key: a map link with its key still parses to the same place', same(parseHash(takeKey(`#/a.md?node=n3&key=${K}`).hash), parseHash('#/a.md?node=n3')));
+  // what is picked, in order (WO-73)
+  check('picks: the spotlight set, in order', same(pickIds({ spot: ['b', 'a>b'], node: 'b' }), ['b', 'a>b']));
+  check('picks: else a selected line, else a node, else none', same(pickIds({ spot: [], arrow: 'a>b' }), ['a>b']) && same(pickIds({ spot: [], node: 'n2' }), ['n2']) && same(pickIds({}), []));
   check('hash: a layout alone names no place; a diagram, a walk do', !namesPlace({ layout: 'layers', rels: true }) && namesPlace({ part: 'data' }) && namesPlace({ walkthrough: 'Main' }));
   h = parseHash('#/garden.md');
   check('hash: a path alone', same(h, { path: 'garden.md', state: {}, prefs: {} }), show(h));
@@ -147,6 +159,27 @@ try {
   check('server: openExternal posts /api/open', calls.includes('POST /api/open'));
   src = serverSource(base, { capabilities: ['tree', 'map'] }, fakeServer(['tree', 'map']));
   check('server: --no-open / --no-shutdown hide them', same(src.capabilities, { shutdown: false, openExternal: false }) && !src.shutdown && !src.openExternal);
+
+  // the reader's picks (WO-73): only with the relay's selection, its events and a key;
+  // the keyed calls carry it
+  const keyed = [];
+  const withKey = async (url, init = {}) => {
+    const u = new URL(url);
+    keyed.push(`${init.method || 'GET'} ${u.pathname} ${(init.headers || {})['X-Avagahana-Key'] || '-'}`);
+    if (u.pathname === '/api/selection/key') return reply(200, { ok: (init.headers || {})['X-Avagahana-Key'] === 'k1' });
+    if (u.pathname.startsWith('/api/selection/')) return reply(200, { claimed: true, ok: true });
+    return reply(404, 'nope', 'text/html');
+  };
+  const selCaps = { capabilities: ['tree', 'events', 'selection'] };
+  check('selection: needs the capability, events and a key',
+    serverSource(base, selCaps, withKey, { key: 'k1' }).selection === true
+    && serverSource(base, selCaps, withKey).selection === false
+    && serverSource(base, { capabilities: ['tree', 'events'] }, withKey, { key: 'k1' }).selection === false);
+  src = serverSource(base, selCaps, withKey, { key: 'k1' });
+  check('selection: the key is checked', (await src.keyOk()) === true && (await serverSource(base, selCaps, withKey, { key: 'old' }).keyOk()) === false);
+  await src.claimSelection('0123456789abcdef');
+  await src.answerSelection('0123456789abcdef', { picks: [] });
+  check('selection: claim and answer carry the key', keyed.includes('POST /api/selection/0123456789abcdef/claim k1') && keyed.includes('POST /api/selection/0123456789abcdef k1'), keyed.join(', '));
 
   // ---- folder source (a real folder handle from OPFS; an in-memory one in headless
   // Chrome, where an OPFS call stalls the page's clock and never answers) ----

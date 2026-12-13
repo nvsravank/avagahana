@@ -59,6 +59,37 @@ python3 relay-server/serve_maps.py [--port N] [--maps-dir DIR] [--map <rel path>
   load their scripts from files.
 - Paths are joined under their folder and refused if they leave it or name a hidden
   (dot) file or folder. A client that stops mid-request is dropped after 10 s.
+- **The run's key** (WO-73): a random key per run. Requests marked **Key** below carry it in
+  `X-Avagahana-Key`; else `403`. The server writes `{root, key}` to
+  `<temporary folder>/avagahana-relay-<port>.key`, readable by this user only, as it starts
+  serving, and removes it when it stops. The URLs it and its scripts print carry the key in
+  the fragment (`#key=…`, or `key=` among a map link's parameters), which a browser never
+  sends to a server; the atlas keeps it for this relay and takes it out of the address bar.
+
+### What the user picked: `POST /api/selection` and `selection.py`
+
+The one question an agent can ask a page (WO-73). The user picks boxes, nodes and lines
+in the atlas and says what they want in the conversation; the agent asks what is picked:
+
+```
+python3 relay-server/selection.py [--json] [--port N] [--maps-dir DIR]
+```
+
+The server sends a `selection` event; one page claims it (the focused page at once, the
+others after 600 ms; the only page at once) and answers with the map on screen (`path`,
+`title`, and its `mtime` and `size` when it opened), where the user is (`state`: `layout`,
+`part`, `focus`, `view`, `env`, `page`, `seq`, `step`, `walkthrough`, `stop`, `edition`,
+those set) and `picks`, in pick order, from `viewer.describe()`: `{id, kind (box, node,
+line, unknown), label, parent?, from?, to?, text?, eid?}`. The atlas answers only while it
+is live: on a relay with `selection`, holding the key, its event stream open.
+
+`selection.py` reads the key file, asks, adds each pick's lines in the map file (a box or
+node: where it is written and its note's heading; a line: where it is drawn and its note)
+and says whether the page shows the file as it is now (its `mtime` and `size`). It prints
+`STATUS=selected MAP=… PICKS=n`, then the map, the place and the picks, one per line
+(`--json`: the answer as JSON); `STATUS=none` (no page, or no map open);
+`STATUS=not_running`; or `STATUS=failed ERROR=…` (no key file, no answer). It never carries
+words the user typed: those stay in the conversation.
 
 ## Endpoints
 
@@ -66,7 +97,7 @@ python3 relay-server/serve_maps.py [--port N] [--maps-dir DIR] [--map <rel path>
 |---|---|
 | `GET /` and `GET /<file>` | The atlas (`index.html` and its files). |
 | `GET /map-viewer/<file>` | The map viewer's files. |
-| `GET /api/info` | `{app, version, build, capabilities, sourceId}`. `version`: Avagahana's version, the plugin's (`.claude-plugin/plugin.json`), or `unknown` without it (since WO-48; before, a fixed `0.1.0`). `build`: the commit of the code the relay runs (a git checkout's, or an installed plugin folder's name when that is a commit), or `null`; the atlas passes it to the viewer for an export's generator tag (added in WO-35). `capabilities` is a list of `tree`, `map`, `events`, `show`, `render`, `themes`, `before`, `draft`, `open`, `shutdown` (`render` and `themes` added in WO-32, `before` in WO-34, `draft` in WO-37). |
+| `GET /api/info` | `{app, version, build, capabilities, sourceId}`. `version`: Avagahana's version, the plugin's (`.claude-plugin/plugin.json`), or `unknown` without it (since WO-48; before, a fixed `0.1.0`). `build`: the commit of the code the relay runs (a git checkout's, or an installed plugin folder's name when that is a commit), or `null`; the atlas passes it to the viewer for an export's generator tag (added in WO-35). `capabilities` is a list of `tree`, `map`, `events`, `show`, `render`, `themes`, `before`, `draft`, `selection`, `open`, `shutdown` (`render` and `themes` added in WO-32, `before` in WO-34, `draft` in WO-37, `selection` in WO-73). |
 | `GET /api/ping` | `{app, version, root, config}`: identity, so a second launch can reuse this server. Kept for older skills. |
 | `GET /api/tree` | `{state, maps: [{path, title, mtime, size}]}` (see `map-source.md`). Hidden files and folders are left out. |
 | `GET /api/map?p=<path>` | Raw text of one map, `text/plain; charset=utf-8`. `404` if not a map. |
@@ -78,6 +109,10 @@ python3 relay-server/serve_maps.py [--port N] [--maps-dir DIR] [--map <rel path>
 | `POST /api/render` | Body `{path, state?, theme?, appearance?, look?, format?, width? or scale?, background?, report?, before?, text?}`: one open page draws the map and sends the file back (below). Added in WO-32; `text` in WO-37, `look` in WO-38. |
 | `POST /api/render/<id>/claim` | A page takes a render: `200 {claimed: true}` for the first, `409` while another has it, `404` when it is over. |
 | `POST /api/render/<id>` | A page's answer: `{format, encoding, data, width, height, scaledDown?, report?, steps?, problems?, draft?}` or `{error}`. `404` when the render is over. |
+| `POST /api/selection` | **Key.** What the user picked in an open page (below): `{status: "selected", path, title, mtime, size, state, picks}`, or `{status: "none"}` when no page is open or none claims it; `504` when the claiming page does not answer in 6 s. Added in WO-73. |
+| `POST /api/selection/<id>/claim` | **Key.** A page takes the question: `200 {claimed: true}` for the first, `409` while another has it, `404` when it is over. |
+| `POST /api/selection/<id>` | **Key.** A page's answer: `{path, title, mtime, size, state, picks}` (256 KB at most; `picks` a list of objects). `404` when it is over. |
+| `POST /api/selection/key` | `{ok}`: whether the `X-Avagahana-Key` sent is this run's, so a page holding a key from an earlier run stays off without an error. |
 | `POST /api/open` | Body `{"url"}`. Opens an `http`, `https` or `mailto` link in the default browser. `{opened}`; `400` for any other link. |
 | `POST /api/shutdown` | `{stopping: true}`, then the server stops and closes open event streams. |
 
@@ -101,6 +136,7 @@ Renamed from `mode` (WO-47, a breaking change); a body naming `mode` has it igno
 | `tree` | `{state}` | A map was added, removed or changed (the folder is scanned about once a second while a page listens). |
 | `show` | `{path, part?, node?, focus?, page?, layout?, view?, env?, seq?, step?, colourBy?, theme?}` | Someone called `POST /api/show`. |
 | `render` | `{id, path, state, format, theme?, appearance?, look?, width? or scale?, background, report, before?, text?, pages}` | Someone called `POST /api/render`: the page that claims it answers. |
+| `selection` | `{id, pages}` | The agent called `POST /api/selection`: the page that claims it answers (WO-73). |
 
 A comment line (`: keep-alive`) every 15 s keeps the stream open. A page that cannot hold
 the stream polls `GET /api/tree` instead.
@@ -240,7 +276,8 @@ saves `.themes/<id>.json` and copies the fonts beside it.
 
 `python3 relay-server/test_server.py`: every endpoint, the guards, events, the
 capability flags, running without atlas or viewer, render (checks, a stand-in page's
-claim and answer, no page), themes, and the command line (start, reuse, show, render,
+claim and answer, no page), selection (the key, a stand-in page's claim and answer, no
+page, the key file), themes, and the command line (start, reuse, show, render, selection,
 themes, stop).
 
 ## Theme and static file policy

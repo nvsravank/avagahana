@@ -125,7 +125,7 @@ export function chromeHtml(uid) {
       <path class="mmv-er-end" d="M9 3V17M12 10 22 2M12 10 22 18M12 10H22"></path>
     </marker>
   </defs>
-  <g data-mmv="viewport"><g data-mmv="frames"></g><g data-mmv="edges" aria-hidden="true"></g><g data-mmv="nodes"></g><g class="mmv-rels" data-mmv="rels" aria-hidden="true"></g><g class="mmv-play" data-mmv="play" aria-hidden="true"></g><g data-mmv="playDots" aria-hidden="true"></g></g>
+  <g data-mmv="viewport"><g data-mmv="frames"></g><g data-mmv="edges" aria-hidden="true"></g><g data-mmv="nodes"></g><g class="mmv-rels" data-mmv="rels" aria-hidden="true"></g><g class="mmv-play" data-mmv="play" aria-hidden="true"></g><g data-mmv="playDots" aria-hidden="true"></g><g data-mmv="picks" aria-hidden="true"></g></g>
   <g data-mmv="pins" aria-hidden="true"></g>
 </svg>
 <div class="mmv-list" data-mmv="list" hidden></div>

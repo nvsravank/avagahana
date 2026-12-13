@@ -5,7 +5,9 @@ machines cannot connect directly. Keep it local: proxying or tunnelling the port
 requires a separate design for authentication, authorization and deployment isolation.
 Host and Origin checks remain enabled, but they do not authenticate local clients.
 Other programs/users able to connect locally can read maps/events, point open pages,
-participate in renders and invoke enabled controls. `--no-open` and `--no-shutdown`
+participate in renders and invoke enabled controls. The user's picks (WO-73) are the
+exception: reading them, and answering as the page, needs the run's key, which is in a
+file only this user can read and in the fragment of the URL the page was opened with. `--no-open` and `--no-shutdown`
 remove only those two capabilities; they do not make map reads private.
 
 Python runs with the launching account's filesystem, process and inherited environment

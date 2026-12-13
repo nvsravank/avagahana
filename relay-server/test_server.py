@@ -27,9 +27,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import serve_maps  # noqa: E402
-from serve_maps import Relay, build_server, run, map_url  # noqa: E402
+from serve_maps import KEY_HEADER, Relay, build_server, key_file, run, map_url, read_key  # noqa: E402
 
 EXAMPLES = HERE.parent / "examples" / "maps"
+
+
+def nokey(line: str) -> str:
+    """A printed URL without its run's key (WO-73), which changes every run."""
+    return re.sub(r"(#|[?&])key=[A-Za-z0-9_-]+$", lambda m: "" if m.group(1) != "#" else "", line)
 
 
 def free_port() -> int:
@@ -135,7 +140,7 @@ class RelayTests(unittest.TestCase):
         # the code's commit (this is a checkout), for the generator tag of an export
         self.assertEqual(info["build"], serve_maps.build_version())
         self.assertRegex(info["build"] or "", r"^[0-9a-f]{12}$")
-        self.assertEqual(info["capabilities"], ["tree", "map", "events", "show", "render", "themes", "before", "draft", "open", "shutdown"])
+        self.assertEqual(info["capabilities"], ["tree", "map", "events", "show", "render", "themes", "before", "draft", "selection", "open", "shutdown"])
 
     def test_source_identity(self):
         identity = self.s.json("GET", "/api/info")[1]["sourceId"]
@@ -364,6 +369,93 @@ class RelayTests(unittest.TestCase):
         self.assertEqual(self.s.json("POST", f"/api/render/{req['id']}", {"error": "late"})[0], 404)
         self.assertEqual(self.s.json("POST", "/api/render/0123456789abcdef/claim", {})[0], 404)
 
+    # ---- selection (WO-73): the agent asks what the user picked, with the run's key ----
+    def key(self):
+        return {KEY_HEADER: self.s.relay.key}
+
+    def test_selection_needs_the_key(self):
+        for path in ("/api/selection", "/api/selection/0123456789abcdef/claim", "/api/selection/0123456789abcdef"):
+            self.assertEqual(self.s.json("POST", path, {})[0], 403, path)
+            self.assertEqual(self.s.json("POST", path, {}, headers={KEY_HEADER: "wrong"})[0], 403, path)
+        # the key check answers, never errs: an old page's key is simply not this run's
+        self.assertEqual(self.s.json("POST", "/api/selection/key", {}), (200, {"ok": False}))
+        self.assertEqual(self.s.json("POST", "/api/selection/key", {}, headers={KEY_HEADER: "wrong"}), (200, {"ok": False}))
+        self.assertEqual(self.s.json("POST", "/api/selection/key", {}, headers=self.key()), (200, {"ok": True}))
+        self.assertEqual(self.s.json("POST", "/api/selection/0123456789abcdef/claim", {}, headers=self.key())[0], 404)
+        self.assertEqual(self.s.json("POST", "/api/selection/nope", {}, headers=self.key())[0], 404)
+
+    def test_selection_key_file(self):
+        self.assertEqual(read_key(self.s.port, self.maps), self.s.relay.key)
+        self.assertIsNone(read_key(self.s.port, self.tmp))   # another folder's relay: not this key
+        if os.name != "nt":
+            self.assertEqual(key_file(self.s.port).stat().st_mode & 0o777, 0o600)
+
+    def test_selection_with_no_page(self):
+        self.assertEqual(self.s.json("POST", "/api/selection", {}, headers=self.key()), (200, {"status": "none"}))
+
+    def test_selection_round_trip(self):
+        es = EventStream(self.s.port)
+        got = {}
+        answer = {"path": "garden.md", "title": "Community garden", "mtime": 1.5, "size": 10, "state": {"view": "Data"},
+                  "picks": [{"id": "n26", "kind": "node", "label": "Tomatoes", "parent": {"id": "n25", "label": "Summer"}}], "extra": True}
+
+        def page():
+            """A stand-in page: claims the question, a second claim is refused, answers it."""
+            es.next()   # tree
+            event, req = es.next()
+            got["event"], got["req"] = event, req
+            got["claim"] = self.s.json("POST", f"/api/selection/{req['id']}/claim", {}, headers=self.key())
+            got["again"] = self.s.json("POST", f"/api/selection/{req['id']}/claim", {}, headers=self.key())
+            got["bad"] = self.s.json("POST", f"/api/selection/{req['id']}", {"picks": "n26"}, headers=self.key())
+            got["answer"] = self.s.json("POST", f"/api/selection/{req['id']}", answer, headers={**self.key(), "Origin": f"http://127.0.0.1:{self.s.port}"})
+        t = threading.Thread(target=page)
+        t.start()
+        try:
+            status, body = self.s.json("POST", "/api/selection", {}, headers=self.key())
+            t.join(5)
+        finally:
+            es.close()
+        self.assertEqual(status, 200)
+        self.assertEqual(body, {"status": "selected", **{k: v for k, v in answer.items() if k != "extra"}})
+        self.assertEqual(got["event"], "selection")
+        self.assertEqual(set(got["req"]), {"id", "pages"})
+        self.assertEqual(got["claim"], (200, {"claimed": True}))
+        self.assertEqual(got["again"], (409, {"claimed": False}))
+        self.assertEqual(got["bad"][0], 400)
+        self.assertEqual(got["answer"], (200, {"ok": True}))
+        self.assertEqual(self.s.json("POST", f"/api/selection/{got['req']['id']}", answer, headers=self.key())[0], 404)
+
+    def test_selection_script(self):
+        """selection.py reads the key file, asks, and adds the file's lines to each pick."""
+        es = EventStream(self.s.port)
+
+        def page():
+            es.next()
+            _, req = es.next()
+            self.s.json("POST", f"/api/selection/{req['id']}/claim", {}, headers=self.key())
+            st = (self.maps / "c4-shop.md").stat()
+            self.s.json("POST", f"/api/selection/{req['id']}", {
+                "path": "c4-shop.md", "title": "Shop system", "mtime": st.st_mtime, "size": st.st_size, "state": {"walkthrough": "Tour", "stop": 2},
+                "picks": [{"id": "ord", "kind": "box", "label": "Order handler", "parent": {"id": "orders", "label": "Orders service"}},
+                          {"id": "ord>payh", "kind": "line", "label": "Order handler → Payment handler", "from": "ord", "to": "payh"}]}, headers=self.key())
+        t = threading.Thread(target=page)
+        t.start()
+        try:
+            out = subprocess.run([sys.executable, str(HERE / "selection.py"), "--port", str(self.s.port), "--maps-dir", str(self.maps)],
+                                 capture_output=True, text=True, timeout=20, encoding="utf-8")
+            t.join(5)
+        finally:
+            es.close()
+        lines = out.stdout.splitlines()
+        self.assertEqual(lines[0], "STATUS=selected MAP=c4-shop.md PICKS=2", out.stdout + out.stderr)
+        self.assertIn("(the page shows the current file)", lines[1])
+        self.assertEqual(lines[2], "Where: walkthrough Tour stop 2")
+        text = (self.maps / "c4-shop.md").read_text(encoding="utf-8").splitlines()
+        ord_line = next(i for i, x in enumerate(text, 1) if x.strip().startswith('ord["'))
+        edge_line = next(i for i, x in enumerate(text, 1) if x.strip() == "ord --> payh")
+        self.assertTrue(lines[4].startswith("  1. box   ord") and lines[4].endswith(f"line {ord_line}"), lines[4])
+        self.assertTrue(lines[5].startswith("  2. line  ord>payh") and lines[5].endswith(f"line {edge_line}"), lines[5])
+
     def test_render_draft(self):
         """A draft (WO-37): the text goes to the page with the map's path; the page's
         draft flag comes back; render.py refuses an answer that is not the draft."""
@@ -504,7 +596,7 @@ class OptionalPartsTests(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp(prefix="avagahana-relay-test-"))
         s = Running(maps_dir=tmp, can_open=False, can_shutdown=False)
         try:
-            self.assertEqual(s.json("GET", "/api/info")[1]["capabilities"], ["tree", "map", "events", "show", "render", "themes", "before", "draft"])
+            self.assertEqual(s.json("GET", "/api/info")[1]["capabilities"], ["tree", "map", "events", "show", "render", "themes", "before", "draft", "selection"])
             self.assertEqual(s.json("POST", "/api/open", {"url": "https://example.com"})[0], 403)
             self.assertEqual(s.json("POST", "/api/shutdown")[0], 403)
             self.assertTrue(s.thread.is_alive())
@@ -578,7 +670,9 @@ class LauncherTests(unittest.TestCase):
             self.assertTrue(env_line.startswith("STATUS=not_running"), env_line)
             line = self.run_cmd("serve_maps.py", *common, "--map", "garden.md")
             self.assertTrue(line.startswith("STATUS=started URL=http://127.0.0.1:"), line)
-            self.assertTrue(line.endswith("/#/garden.md"), line)
+            self.assertRegex(line, r"/#/garden\.md\?key=[A-Za-z0-9_-]{20,}$")   # the run's key (WO-73)
+            self.assertTrue(nokey(line).endswith("/#/garden.md"), line)
+            self.assertEqual(read_key(int(port), maps), line.rsplit("key=", 1)[1])
             self.assertTrue(self.run_cmd("serve_maps.py", *common).startswith("STATUS=reused URL="))
             for options in (("--no-open",), ("--no-shutdown",), ("--idle-minutes", "12"),
                             ("--atlas-dir", str(tmp)), ("--viewer-dir", str(tmp))):
@@ -590,15 +684,17 @@ class LauncherTests(unittest.TestCase):
             self.assertTrue(env_line.startswith("STATUS=none"), env_line)
             self.assertTrue(self.run_cmd("show.py", "sales-warehouse.md", "--layout", "hubs", *common).startswith("STATUS=none"))
             line = self.run_cmd("show.py", "garden.md", "--node", "n3", *common)
-            self.assertTrue(line.startswith("STATUS=none URL=") and line.endswith("#/garden.md?node=n3"), line)
+            self.assertTrue(line.startswith("STATUS=none URL=") and nokey(line).endswith("#/garden.md?node=n3"), line)
             self.assertTrue(self.run_cmd("show.py", "nope.md", *common).startswith("STATUS=failed"))
             self.assertTrue(self.run_cmd("show.py", "garden.md", "--node", "bad id", *common).startswith("STATUS=failed"))
             line = self.run_cmd("show.py", "garden.md", "--theme", "brand", *common)
-            self.assertTrue(line.startswith("STATUS=none URL=") and line.endswith("#/garden.md?theme=brand"), line)
+            self.assertTrue(line.startswith("STATUS=none URL=") and nokey(line).endswith("#/garden.md?theme=brand"), line)
             # render.py (WO-32): no page open, so none; the URL to open
             out = tmp / "pictures"
             line = self.run_cmd("render.py", "garden.md", "--out", str(out / "g.svg"), *common)
-            self.assertTrue(line.startswith("STATUS=none URL=") and line.endswith("#/garden.md"), line)
+            self.assertTrue(line.startswith("STATUS=none URL=") and nokey(line).endswith("#/garden.md"), line)
+            # selection.py (WO-73): no page open, so none
+            self.assertEqual(self.run_cmd("selection.py", *common), "STATUS=none")
             self.assertTrue(self.run_cmd("render.py", "nope.md", "--out", str(out / "g.svg"), *common).startswith("STATUS=failed"))
             self.assertTrue(self.run_cmd("render.py", "garden.md", "--out", str(out / "g.pdf"), *common).startswith("STATUS=failed ERROR="))
             self.assertTrue(self.run_cmd("render.py", "garden.md", "--out", str(out), "--steps", "all", *common).startswith("STATUS=failed"))
@@ -632,6 +728,8 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(self.run_cmd("serve_maps.py", *common, "--stop"), f"STATUS=not_running PORT={port}")
             self.assertTrue(self.run_cmd("show.py", "garden.md", *common).startswith("STATUS=not_running"))
             self.assertTrue(self.run_cmd("render.py", "garden.md", "--out", str(tmp / "g.svg"), *common).startswith("STATUS=not_running"))
+            self.assertTrue(self.run_cmd("selection.py", *common).startswith("STATUS=not_running"))
+            self.assertFalse(key_file(int(port)).exists())   # removed when the relay stopped
         finally:
             self.run_cmd("serve_maps.py", *common, "--stop")
             shutil.rmtree(tmp, ignore_errors=True)

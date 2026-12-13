@@ -25,17 +25,22 @@ export async function detectServer(base, fetchFn = fetch) {
   }
 }
 
-// The relay server's HTTP API (docs/relay-server-api.md). info is its /api/info.
-export function serverSource(base, info = { capabilities: [] }, fetchFn = fetch) {
+// The relay server's HTTP API (docs/relay-server-api.md). info is its /api/info. key: this
+// run's key from the URL the relay printed (WO-73), for the verbs that need it.
+export function serverSource(base, info = { capabilities: [] }, fetchFn = fetch, { key = null } = {}) {
   const caps = new Set(info.capabilities || []);
   const url = (p) => new URL(p, base);
-  const post = async (p, body) => {
-    const res = await fetchFn(url(p), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const post = async (p, body, extra = {}) => {
+    const res = await fetchFn(url(p), { method: 'POST', headers: { 'Content-Type': 'application/json', ...extra }, body: JSON.stringify(body) });
     if (!res.ok) throw new Error(`${p}: HTTP ${res.status}`);
     return res.json();
   };
+  const keyed = (p, body) => post(p, body, { 'X-Avagahana-Key': key });
   const showFns = new Set();
   const renderFns = new Set();
+  const selectionFns = new Set();
+  const liveFns = new Set();
+  const live = (on) => liveFns.forEach((f) => f(on));
   const source = {
     kind: 'server',
     async identity() { return info.sourceId || `server:${new URL(base).href}`; },
@@ -71,12 +76,13 @@ export function serverSource(base, info = { capabilities: [] }, fetchFn = fetch)
         es.addEventListener('tree', (e) => { stopPolling(); try { changed(JSON.parse(e.data).state); } catch (_) { /* bad event */ } });
         es.addEventListener('show', (e) => { let d; try { d = JSON.parse(e.data); } catch (_) { return; } showFns.forEach((f) => f(d)); });
         es.addEventListener('render', (e) => { let d; try { d = JSON.parse(e.data); } catch (_) { return; } renderFns.forEach((f) => f(d)); });
-        es.addEventListener('open', stopPolling);
-        es.addEventListener('error', startPolling);
+        es.addEventListener('selection', (e) => { let d; try { d = JSON.parse(e.data); } catch (_) { return; } selectionFns.forEach((f) => f(d)); });
+        es.addEventListener('open', () => { stopPolling(); live(true); });
+        es.addEventListener('error', () => { startPolling(); live(false); });
       } else {
         startPolling();
       }
-      return () => { stopPolling(); es?.close(); };
+      return () => { stopPolling(); es?.close(); live(false); };
     },
     // "Look here" from the agent: fn({path, node?, focus?, mode?, view?, env?}).
     onShow(fn) { showFns.add(fn); return () => showFns.delete(fn); },
@@ -88,6 +94,24 @@ export function serverSource(base, info = { capabilities: [] }, fetchFn = fetch)
       return res.ok;
     },
     answerRender: (id, body) => post(`api/render/${encodeURIComponent(id)}`, body),
+    // The agent asks what the reader picked (WO-73): only with the relay's selection and
+    // this run's key. live(fn): fn(true) while the event stream is open, fn(false) when not.
+    selection: caps.has('selection') && caps.has('events') && !!key,
+    onSelection(fn) { selectionFns.add(fn); return () => selectionFns.delete(fn); },
+    onLive(fn) { liveFns.add(fn); return () => liveFns.delete(fn); },
+    async claimSelection(id) {
+      const res = await fetchFn(url(`api/selection/${encodeURIComponent(id)}/claim`), { method: 'POST', headers: { 'X-Avagahana-Key': key } });
+      return res.ok;
+    },
+    answerSelection: (id, body) => keyed(`api/selection/${encodeURIComponent(id)}`, body),
+    // whether the relay takes this key (a key kept from an earlier run does not)
+    async keyOk() {
+      if (!key || !caps.has('selection')) return false;
+      try {
+        const res = await fetchFn(url('api/selection/key'), { method: 'POST', headers: { 'X-Avagahana-Key': key } });
+        return res.ok && (await res.json()).ok === true;
+      } catch (_) { return false; }
+    },
   };
   if (caps.has('shutdown')) source.shutdown = () => post('api/shutdown', {});
   if (caps.has('open')) source.openExternal = (u) => post('api/open', { url: u });

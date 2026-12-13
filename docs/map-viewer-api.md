@@ -46,6 +46,8 @@ const viewer = mount(element, {
   asOf: null,           // when the first map was saved (Date, ISO text or ms): the export's footer
   openingWalk: true,    // false: no map opens on its `## Opening walk:` (WO-68)
   version: null,        // the code's build (a commit), for the export's generator tag only
+  pickMarks: false,     // true: a host that hands the user's picks to an agent (the live atlas,
+                        // WO-73): Shift-click picks in every type, rings and order numbers
 });
 ```
 
@@ -77,6 +79,8 @@ The viewer adds one element, `<div class="mmv">`, inside `element` and fills it;
 | `viewer.addTheme(theme)` | Register a theme object; returns `{ok, problems}`. |
 | `viewer.setTheme(id)` | Switch to a registered theme. The reader keeps their place: the diagram, view, step and camera (pan and zoom) stay as they were. |
 | `viewer.setPrefs({appearance, colourBy, look, spotlight})` | Change looks from outside (a link, the agent's show), not kept; a colour-by or look the shown diagram does not offer is ignored (a look applies to the shown diagram's type, WO-38). E.g. `{colourBy: 'changes'}` for a plan (added in WO-13). `spotlight` (`true` / `false`) turns the spotlight switch on or off (WO-63; this one is kept with the reader's preferences, as the switch is). |
+| `viewer.setPrefs({pickMarks})` | Turn the pick marks on or off (WO-73), as `options.pickMarks`: a host that hands the user's picks to an agent turns them on while that works (the atlas: while live) and off when it stops. Not kept. |
+| `viewer.describe(ids)` | What picked ids are, in the diagram shown (WO-73): `[{id, kind, label, parent, from?, to?, text?, eid?}]` in the order given. `kind`: `box`, `node` (a mind map), `line` (with its two ends, `from` and `to`, and its label as `text`), or `unknown`; `parent`: `{id, label}` or `null` (a box diagram's top boxes). |
 | `viewer.slot` | An empty element at the start of the toolbar for the host's own button. While empty, it shows the map title (unless `title: false`). |
 | `viewer.destroy()` | Remove everything the viewer added to the element and the document: listeners, observers, styles no other viewer uses. |
 
@@ -120,6 +124,14 @@ reader's choice is kept with the preferences (`spotlight`) across maps. While it
 - Exports (SVG, PNG, print) show it as seen; a snapshot keeps it (`spot`).
 
 With the switch off nothing changes.
+
+**Pick marks** (WO-73, `pickMarks`; off by default). With them on, Shift-click adds a box,
+node or line to `spot`, or takes it back, in every diagram type (mind maps and sequences
+too) and with the switch on or off; the switch still decides the fading. Escape with
+nothing open clears the picks. With two or more picked, each gets a ring (a box or node)
+and its order number, in ink (a line: its number at its middle); one pick keeps the
+selection mark. A fixed style, no theme slot or CSS hook (`.mmv-pick-ring`,
+`.mmv-pick-num` in `[data-mmv=picks]`); exports, prints and snapshots never show them.
 
 ## State
 

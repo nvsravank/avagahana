@@ -15,6 +15,7 @@ relative file handles on Windows, including junction/reparse-point checks. See [
 python3 relay-server/serve_maps.py --maps-dir <folder>         # start, or reuse a running one
 python3 relay-server/show.py "Topic/Map.md" --node n12          # look here
 python3 relay-server/render.py "Topic/Map.md" --out map.svg     # a picture, drawn by the open page
+python3 relay-server/selection.py                               # what the user picked in the open page (WO-73)
 python3 relay-server/themes.py list                             # the folder's themes (check, derive)
 python3 relay-server/pack.py "Topic/Map.md" --out map.html      # a snapshot: one file to send, no server
 python3 relay-server/serve_maps.py --maps-dir <folder> --stop   # stop

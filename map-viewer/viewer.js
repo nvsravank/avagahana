@@ -176,6 +176,9 @@ export function mount(element, options = {}) {
   for (const k of ['appearance', 'colourBy']) if (link[k] != null) S[k] = String(link[k]);
   if (typeof link.trustMarks === 'boolean') S.trustMarks = link.trustMarks ? '1' : '0';
   if (typeof link.spotlight === 'boolean') S.spotlight = link.spotlight ? '1' : '0';
+  // pick marks (WO-73): a host that hands the reader's picks to an agent (the live atlas)
+  // turns them on; off by default, never in a thumbnail
+  S.pickMarks = !!options.pickMarks && !options.thumbnail;
   // a link's look: for every diagram that offers it, this visit only
   const linkLook = link.look != null ? String(link.look) : null;
   // a look set from outside (setPrefs) or by the reader on this file, by diagram (part
@@ -449,6 +452,7 @@ export function mount(element, options = {}) {
   // closed box holding an end is that end). Several selected: what each keeps. Everything
   // else fades by opacity.
   function paintSpotlight() {
+    paintPicks();
     $.rels.querySelectorAll(':scope > .mmv-mark-line').forEach((e) => e.remove());
     for (const el of root.querySelectorAll('[data-mmv=viewport] .is-spot-out')) el.classList.remove('is-spot-out');
     const refs = spotShown() && S.placed ? S.spot.map(spotRef).filter(Boolean) : [];
@@ -488,6 +492,48 @@ export function mount(element, options = {}) {
       mark.setAttribute('d', path.getAttribute('d'));
       $.rels.insertBefore(mark, path);
     }
+  }
+  // Pick marks (WO-73): with two or more picked, each gets a ring (a box or node) and its
+  // order number, in ink; a line its number at its middle. Only while the host turned
+  // them on (pickMarks); never in an export (export.js drops [data-mmv=picks]).
+  const pickAble = () => S.pickMarks && S.layout !== 'list' && !S.thumb && !!S.map?.root;
+  function paintPicks() {
+    const g = $.picks;
+    if (!g) return;
+    g.replaceChildren();
+    if (!pickAble() || !S.placed || S.spot.length < 2) return;
+    const NS = 'http://www.w3.org/2000/svg';
+    const add = (tag, attrs, parent = g) => {
+      const e = document.createElementNS(NS, tag);
+      for (const [k, val] of Object.entries(attrs)) e.setAttribute(k, val);
+      parent.appendChild(e);
+      return e;
+    };
+    S.spot.forEach((ref, i) => {
+      const r = spotRef(ref);
+      if (!r) return;
+      let x, y;
+      if (r.node) {
+        const el = [...$.nodes.children, ...$.frames.children].find((e) => e.dataset.id === r.node);
+        if (!el) return;
+        const m = el.transform?.baseVal?.consolidate()?.matrix;
+        const shape = el.querySelector(':scope > .mmv-shape');
+        let b = shape ? shape.getBBox() : null;
+        if (!b || !b.width) b = el.getBBox();
+        if (!b.width && !b.height) return;
+        const ox = (m ? m.e : 0) + b.x, oy = (m ? m.f : 0) + b.y;
+        add('rect', { class: 'mmv-pick-ring', x: ox - 6, y: oy - 6, width: b.width + 12, height: b.height + 12, rx: 11 });
+        x = ox - 4; y = oy - 4;
+      } else {
+        const path = $.rels.querySelector(`:scope > path[data-id="${CSS.escape(r.arrow.id)}"]`);
+        if (!path || !path.getTotalLength) return;
+        const p = path.getPointAtLength(path.getTotalLength() / 2);
+        x = p.x; y = p.y - 12;
+      }
+      const c = add('g', { class: 'mmv-pick-num', transform: `translate(${x},${y})` });
+      add('circle', { r: 10 }, c);
+      add('text', { 'text-anchor': 'middle', dy: '0.35em' }, c).textContent = String(i + 1);
+    });
   }
   // a line clicked while the spotlight is on: it alone is selected (no box is)
   function selectArrow(id) {
@@ -810,7 +856,8 @@ export function mount(element, options = {}) {
     return !again;
   };
   function canvasClick(target, event) {
-    const add = !!event?.shiftKey && spotAble() && S.spotlight === '1';   // Shift-click adds (WO-63)
+    // Shift-click adds (WO-63); with pick marks on (WO-73) in every type, switch on or off
+    const add = !!event?.shiftKey && ((spotAble() && S.spotlight === '1') || pickAble());
     const pin = target.closest('[data-pin]');
     if (pin) { clickNode(pin.dataset.pin); return; }
     if (target.closest('[data-trust], [data-query-column]')) return;
@@ -831,7 +878,7 @@ export function mount(element, options = {}) {
     const arrow = target.closest('[data-arrow]');
     if (arrow) {
       const id = arrow.dataset.arrow;
-      if (add && diagram().spotlight && painter.arrow(id)) { toggleSpot(id); return; }
+      if (add && (diagram().spotlight || pickAble()) && painter.arrow(id)) { toggleSpot(id); return; }
       if (spotOn() && painter.arrow(id)) {
         // a type that draws again on selection (ER) replaces the clicked line: anchor on the new one
         const hit = arrow.classList.contains('mmv-flow-hit');
@@ -2296,7 +2343,7 @@ export function mount(element, options = {}) {
       closePanels(); hideNote();
       if (paged) page.close();
       // nothing open: Escape clears the spotlight's selection (WO-63)
-      else if ((spotOn() || S.spotForced) && S.spot.length) deselect();
+      else if ((spotOn() || S.spotForced || pickAble()) && S.spot.length) deselect();
     }
     if (e.key === '/' && !e.metaKey && !e.ctrlKey && sInput.offsetParent) { e.preventDefault(); sInput.focus(); }
     if (e.key === 'p' && (IS_MAC ? e.metaKey : e.ctrlKey) && S.map?.root) { e.preventDefault(); closePanels(); hideNote(); exporter.print(); }
@@ -3095,6 +3142,27 @@ export function mount(element, options = {}) {
     // the drawn layouts of the diagram shown (WO-47), List left out
     get layouts() { return S.map ? drawnLayouts(diagram()) : []; },
     contents,
+    // What picked ids are, for a host that lists them (WO-73): [{id, kind, label, parent,
+    // from?, to?, text?}] in the order given; kind box, node (a mind map), line, or
+    // unknown (not in the diagram shown)
+    describe(ids) {
+      const plain = (n) => (n ? n.plain || n.label || n.id : null);
+      const mind = root.dataset.diagram === 'mindmap';
+      return (Array.isArray(ids) ? ids : [ids]).filter((x) => x != null).map(String).map((ref) => {
+        const n = S.map?.byId?.[ref];
+        if (n) {
+          const up = n.parent && (mind || n.parent !== S.map.root) ? n.parent : null;
+          return { id: ref, kind: mind ? 'node' : 'box', label: plain(n), parent: up ? { id: up.id, label: plain(up) } : null };
+        }
+        const a = S.map ? painter.arrow(ref) || painter.arrowByEid(ref) : null;
+        if (a && a.items?.length) {
+          const it = a.items[0];
+          const from = S.map.byId[it.from], to = S.map.byId[it.to];
+          return { id: ref, kind: 'line', label: `${plain(from) || it.from} → ${plain(to) || it.to}`, from: it.from, to: it.to, text: it.label || null, ...(it.eid ? { eid: it.eid } : {}) };
+        }
+        return { id: ref, kind: 'unknown', label: ref };
+      });
+    },
     // the picture as a file instead of a download (export.js): {format, width | scale,
     // background, crop, report} -> {format, type, data, width, height, scaledDown, report}
     async export(opts = {}) { await ready; return exporter.exportImage(opts); },
@@ -3123,6 +3191,7 @@ export function mount(element, options = {}) {
     setPrefs(p = {}) {
       if (typeof p.trustMarks === 'boolean') setTrustMarks(p.trustMarks);
       if (typeof p.spotlight === 'boolean') setSpotlight(p.spotlight);
+      if (typeof p.pickMarks === 'boolean' && !options.thumbnail && p.pickMarks !== S.pickMarks) { S.pickMarks = p.pickMarks; paintPicks(); }
       if (APPEARANCES.includes(p.appearance)) S.appearance = p.appearance;
       const was = posterNow();
       if (p.look != null && looksOf().some(([id]) => id === p.look)) lookHere.set(S.part || '', String(p.look));

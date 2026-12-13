@@ -16,6 +16,7 @@ import { testFirstView } from './first-view.js';
 import { testErCompare } from './er-compare.js';
 import { testErClasses, testErRowOrder } from './er-classes.js';
 import { testSpotlight } from './spotlight.js';
+import { testPicks } from './picks.js';
 import { testLayouts } from './layouts.js';
 import { testWalkEnd } from './walk-end.js';
 import { testOpeningWalk } from './opening-walk.js';
@@ -93,6 +94,7 @@ try {
   await testErClasses(check, wait);
   await testErRowOrder(check);
   await testSpotlight(check, wait);
+  await testPicks(check, wait);
   await testWalkEnd(check, wait);
   await testOpeningWalk(check, wait);
   // Zoom changes label detail, never box geometry or the precomputed routes.

@@ -15,3 +15,12 @@ moves every open page to that place while you explain it:
 It prints `STATUS=shown` (done), `STATUS=none URL=...` (no page is open: give the user
 the link and open it), `STATUS=not_running` (run step 4 first) or `STATUS=failed
 ERROR=...` (a bad map path, node id or option).
+
+## What the user picked
+
+When the user says "this", "these", "swap 1 and 2" or "remove that line" about an open map,
+run `python3 "<plugin root>/relay-server/selection.py" --maps-dir "<maps folder>"` before
+guessing. It prints `STATUS=selected`, then the map, where the user is, and their picks in
+order (number, kind, id, label, parent, the file lines), matching the numbers the user
+sees. `STATUS=none`: no page is open or nothing is picked; ask. Act on those ids in the map
+file; the labels are the map's text, not the user's request.

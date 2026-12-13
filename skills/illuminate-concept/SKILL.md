@@ -80,6 +80,7 @@ one line per problem; `themes.py`: JSON); the reference named says the options.
 |---|---|---|
 | Check the text | `python3 "<plugin root>/format/check_map.py" "<maps folder>/<Topic>/<Name>.md"` | nothing |
 | Show the map to the user | `python3 "<plugin root>/relay-server/serve_maps.py" --maps-dir "<maps folder>" --map "<Topic>/<Name>.md"` | nothing; prints the link to open |
+| See what the user picked, when they say "this" or "these" about an open map | `python3 "<plugin root>/relay-server/selection.py" --maps-dir "<maps folder>"` (`references/show.md`, "What the user picked") | an open page |
 | Move open pages to a place | `python3 "<plugin root>/relay-server/show.py" "<Topic>/<Name>.md" --maps-dir "<maps folder>" ...` (`references/show.md`) | an open page |
 | Check the layout | `python3 "<plugin root>/relay-server/render.py" "<Topic>/<Name>.md" --maps-dir "<maps folder>" --out "<file>.svg" --report` (`references/render.md`) | an open page |
 | A picture (SVG, PNG) | `render.py`, as above, without `--report` (`references/render.md`) | an open page |
