@@ -27,7 +27,7 @@ The atlas hosts the viewer and owns page navigation.
 
 - Source: [Avagahana](#revision-reviewed)
   - File: atlas/app.js
-  - Lines: 1-19
+  - Lines: 1-20
   - Supports: Imports the viewer through its public entry and supplies map sources.
 
 - Source: [Avagahana](#revision-reviewed)
@@ -68,5 +68,5 @@ that revision even as the repository moves forward.
 #### Revision: reviewed
 
 - Branch: master
-- Commit: dfc14841a6f21fe8face66f488b657a8d395f8d1
-- Reviewed: 2026-12-12
+- Commit: 5ea89a71d2b85c926c9459320d5185e235774d76
+- Reviewed: 2026-12-13

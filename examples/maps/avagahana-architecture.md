@@ -95,13 +95,13 @@ Local Python HTTP bridge. Serves atlas and viewer files, reads maps, streams cha
 
 - Source: [Avagahana](#revision-architecture-reviewed)
   - File: relay-server/serve_maps.py
-  - Lines: 532-556
-  - Supports: Relay keeps the maps directory, file-serving configuration and event hub.
+  - Lines: 585-607
+  - Supports: Relay keeps the maps directory, file-serving configuration, event hub and the run's selection key.
 
 - Source: [Avagahana](#revision-architecture-reviewed)
   - File: relay-server/serve_maps.py
-  - Lines: 845-866
-  - Supports: The standard-library HTTP server binds to loopback and runs the relay.
+  - Lines: 941-978
+  - Supports: The standard-library HTTP server binds to loopback and runs the relay, writing the run's key file and removing it on stop.
 
 ### <a id="atlas"></a>Atlas owns the outside world
 
@@ -111,12 +111,12 @@ Imports mount/applyTheme through map-viewer/index.js. Owns location, document.ti
 
 - Source: [Avagahana](#revision-architecture-reviewed)
   - File: atlas/app.js
-  - Lines: 1-19
+  - Lines: 1-20
   - Supports: Atlas owns page navigation, source adapters and hosting the viewer.
 
 - Source: [Avagahana](#revision-architecture-reviewed)
   - File: atlas/app.js
-  - Lines: 57-76
+  - Lines: 73-92
   - Supports: The host mounts the viewer and supplies the map state and preferences.
 
 ### <a id="viewer"></a>Embeddable viewer
@@ -132,8 +132,8 @@ mount(element, options) returns load, setState, on, ready, contents, export, sna
 
 - Source: [Avagahana](#revision-architecture-reviewed)
   - File: map-viewer/viewer.js
-  - Lines: 3088-3134
-  - Supports: The mounted viewer exposes loading, state, export, snapshots and preferences.
+  - Lines: 3135-3203
+  - Supports: The mounted viewer exposes loading, state, describing picked parts, export, snapshots and preferences.
 
 ### <a id="reader"></a>Reader interaction
 
@@ -172,8 +172,8 @@ Detailed diagrams remain reading aids without a separate layer of trust marks.
 #### Revision: architecture-reviewed
 
 - Branch: master
-- Commit: dfc14841a6f21fe8face66f488b657a8d395f8d1
-- Reviewed: 2026-12-12
+- Commit: 5ea89a71d2b85c926c9459320d5185e235774d76
+- Reviewed: 2026-12-13
 
 ## Perspective: Runtime
 
