@@ -145,6 +145,10 @@ PNG for a document or a slide.
 Pack a map into one HTML file, the viewer inside it. It opens anywhere, with no server
 and no network.
 
+Or share the live map as a web page, a Claude artifact for one: a few KB of map, with the
+viewer loaded from the [`avagahana`](https://www.npmjs.com/package/avagahana) npm package
+on jsDelivr. Whoever opens it needs no plugin, but does need the network.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://sravannerella.com/avagahana/readme/carry-it-with-you-dark.png">
   <img alt="A map opened from a single file, with its toolbar and a quiet footer: Built with Avagahana." src="https://sravannerella.com/avagahana/readme/carry-it-with-you-light.png">

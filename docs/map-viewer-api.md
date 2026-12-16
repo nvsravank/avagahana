@@ -751,3 +751,23 @@ neither confidence marks nor Evidence notes. The legend includes only categories
 in the file. Only the source list
 scrolls, with foldable sources and Expand all/Collapse all on its header. Sparkles use
 the same Show/Hide segmented control.
+
+## The npm package and shared map pages
+
+The `avagahana` npm package (`scripts/build_npm.py`) is this library plus two entries for
+pages that may import modules from a CDN but not fetch files there:
+
+- `artifact.js`: `mountMap(element, map)`. `map` is `{ text, path }` and any of `state`,
+  `prefs`, `since`, `sinceLabel`, `before`, `marks`, as `mount` takes them. It supplies the
+  assets and the built-in theme itself.
+- `latest.js`: the same `mountMap`, for a version range. It loads `artifact.js` from the
+  exact version it was released with, so a page never mixes two releases.
+
+A page from `relay-server/cdn_page.py` imports `avagahana@<major>.<minor>/latest.js` (from
+0.3.9, `avagahana@0.3`) and so follows every patch release after it was shared. **From
+0.3.9 on, a patch release makes only additive changes** to the map format, `latest.js`,
+`mountMap` and the options above: an already shared page opens and its map reads as before.
+A change that is not additive (something removed, renamed, or given another meaning) needs
+a new minor version, such as 0.4.0. Pages made before it stay on the last patch of their
+own minor version, and get later fixes only when published again. A page made with `--pin`
+imports one exact version and never changes.

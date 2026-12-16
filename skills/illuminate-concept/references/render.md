@@ -91,6 +91,25 @@ writes `<file>.report.json` beside the picture:
   as a title and its id as `data-id`); PNG for anything else.
 - Each picture gets a sentence in the text saying what it shows.
 
+## To a phone
+
+The user follows the conversation on another device and asks to see the map there. Send
+pictures, never unasked, and only with a tool that sends files to the user; without one
+(a terminal), give the files' paths.
+
+- The page is drawn on this machine even with the user away: start the server and open
+  the page (SKILL.md step 4). A hidden or background page draws. `STATUS=none` and no way
+  to open a page: say so; never send a snapshot instead.
+- One PNG per view, perspective or walk stop, never the whole map in one: a phone shows
+  about 400 px across. `--scale 2`. A view much wider than tall will not read: send a
+  perspective, a `--crop`, or the boxes the point needs.
+- A walkthrough: one PNG per stop, drawn as the stop is (its diagram or perspective,
+  `--spot` its spotlight, `--seq`/`--step` its step), sent in order with the stop's words
+  as the message.
+- Caption each picture with what it shows. The user names parts back in words.
+- After an edit, send again only the pictures that changed.
+- Write the PNGs outside the maps folder.
+
 ## Sending a map
 
 - A person who should explore the map (open boxes, switch views, play a sequence) and
@@ -104,6 +123,30 @@ writes `<file>.report.json` beside the picture:
   --colour-by --seq --step --theme --appearance`), plus `--since <older file>` to show
   every reader what changed since that version and `--before <older file>` for Before
   and After. It prints `STATUS=packed FILE=... SIZE=...` or `STATUS=failed ERROR=...`.
+- A person without the plugin who should open the live map in a browser or chat (a Claude
+  artifact): a web page. Only when the user asks to share or publish the map, and only
+  with a tool that publishes web pages.
+
+  ```bash
+  python3 "<plugin root>/relay-server/cdn_page.py" "<Topic>/<Name>.md" --maps-dir "<maps folder>" --out "<file>.html" [options]
+  ```
+
+  The page holds the map's text and loads the viewer, its icons and its font from the
+  `avagahana` npm package on jsDelivr, so it is a few KB plus the map: read it, then
+  publish it. Options as for a snapshot, without `--theme` (the built-in theme only). It
+  follows viewer fixes (patch releases) by itself; `--pin` keeps it on this plugin's exact version.
+  It prints `STATUS=written FILE=... SIZE=... NPM=ok|old|missing|unchecked`. `missing`: the
+  page would not open; say so and offer a snapshot instead. `old`: the newest viewer on npm
+  is older than this plugin; publish, and look that the map draws whole. `unchecked`: no
+  answer from jsDelivr; publish and look.
+  - Before publishing, tell the user what goes with the map: its file paths, commits and
+    evidence, to everyone they share it with.
+  - A new page is private to the user; they share it themselves (the agent cannot).
+  - After an edit to the map, write the page again and republish it to the same artifact:
+    readers' link stays the same. A copy that must not change (a review) is a new
+    artifact, written with `--pin`.
+  - Unlike a snapshot, the page needs the network: the reader's browser loads the viewer
+    from jsDelivr.
 - A document or slide: SVG or PNG (above).
 - Some email and chat services block HTML attachments: when unsure, send the SVG as
   well. A snapshot is a copy, not a signature: anyone can edit it.

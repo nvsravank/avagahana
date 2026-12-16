@@ -18,6 +18,7 @@ python3 relay-server/render.py "Topic/Map.md" --out map.svg     # a picture, dra
 python3 relay-server/selection.py                               # what the user picked in the open page (WO-73)
 python3 relay-server/themes.py list                             # the folder's themes (check, derive)
 python3 relay-server/pack.py "Topic/Map.md" --out map.html      # a snapshot: one file to send, no server
+python3 relay-server/cdn_page.py "Topic/Map.md" --out page.html # a small web page; loads the viewer from npm
 python3 relay-server/serve_maps.py --maps-dir <folder> --stop   # stop
 python3 relay-server/test_server.py                             # tests
 ```

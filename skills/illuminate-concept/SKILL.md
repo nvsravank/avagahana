@@ -66,8 +66,8 @@ ask for text only. The text answers; the map shows it.
    the user said no browser): skip the report and say so.
 
 You write the map; the viewer draws it. Never drive a browser (browser tools, clicks,
-screenshots) to draw, export or check a map, and make no picture, snapshot or reading page
-the user did not ask for. Take a screenshot only when the user says something looks wrong.
+screenshots) to draw, export or check a map, and make no picture, snapshot, web page or reading page
+the user did not ask for (a user on their phone who asks to see the map has asked for pictures). Take a screenshot only when the user says something looks wrong.
 
 After an edit, go straight back to step 3; the open page redraws.
 
@@ -84,7 +84,9 @@ one line per problem; `themes.py`: JSON); the reference named says the options.
 | Move open pages to a place | `python3 "<plugin root>/relay-server/show.py" "<Topic>/<Name>.md" --maps-dir "<maps folder>" ...` (`references/show.md`) | an open page |
 | Check the layout | `python3 "<plugin root>/relay-server/render.py" "<Topic>/<Name>.md" --maps-dir "<maps folder>" --out "<file>.svg" --report` (`references/render.md`) | an open page |
 | A picture (SVG, PNG) | `render.py`, as above, without `--report` (`references/render.md`) | an open page |
+| Show the map to a user on another device (a phone) | `render.py ... --out "<file>.png" --scale 2`, then send each picture with your tool that sends files to the user (`references/render.md`, "To a phone") | an open page on this machine |
 | One file to send (a snapshot) | `python3 "<plugin root>/relay-server/pack.py" "<Topic>/<Name>.md" --maps-dir "<maps folder>" --out "<file>.html"` (`references/render.md`, "Sending a map") | nothing |
+| The live map for someone without the plugin, as a web page (a Claude artifact), only when the user asks to share or publish it | `python3 "<plugin root>/relay-server/cdn_page.py" "<Topic>/<Name>.md" --maps-dir "<maps folder>" --out "<file>.html"`, then publish it with your tool that publishes web pages (`references/render.md`, "Sending a map") | nothing; the reader needs the network |
 | Re-check a kept map's evidence (only when asked) | `python3 "<plugin root>/format/check_drift.py" "<maps folder>/<Topic>/<Name>.md" --repo <alias>=<checkout>` (`references/evidence.md`, "Re-checking a kept map") | a local Git checkout |
 | List themes | `python3 "<plugin root>/relay-server/themes.py" list --maps-dir "<maps folder>"` (`references/themes.md`) | nothing |
 

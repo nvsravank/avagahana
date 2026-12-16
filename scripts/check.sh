@@ -21,6 +21,8 @@
 #      must fail on a planted U+21A9.
 #   5. Plugin layout: both clients use the root package and shared skills/ (illuminate-concept,
 #      trace-architecture).
+#   5b. npm package (scripts/build_npm.py --self-test) and a web page (relay-server/cdn_page.py)
+#      for an example map: small, no "<" in its map data.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT" || exit 1
@@ -167,6 +169,24 @@ PYPLUGIN
 # check_version.py <root>; --self-test plants a mismatch in a copy and expects a failure.
 python3 -I "$ROOT/scripts/check_version.py" "$ROOT" || fail=1
 python3 -I "$ROOT/scripts/check_version.py" --self-test "$ROOT" >/dev/null || { echo "version: self-test failed"; fail=1; }
+# ---- 5b. npm package and web page ----
+# build_npm.py builds the package into a temporary folder and checks it; cdn_page.py
+# writes a page for an example map that holds no "<" from the map.
+python3 -I "$ROOT/scripts/build_npm.py" --self-test >/dev/null || { echo "npm: build self-test failed"; fail=1; }
+page="$(mktemp)"
+if python3 "$ROOT/relay-server/cdn_page.py" c4-shop.md --maps-dir "$ROOT/examples/maps" --out "$page" --cdn "http://127.0.0.1:1/" >/dev/null; then
+  python3 -I - "$page" <<'PYPAGE' || fail=1
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+s = t.index("const map = ") + len("const map = ")
+assert "<" not in t[s:t.index(";\n", s)], "cdn_page: the map data holds a <"
+assert len(t) < 8000, f"cdn_page: c4-shop page is {len(t)} bytes"
+PYPAGE
+else
+  echo "npm: cdn_page.py failed"; fail=1
+fi
+rm -f "$page"
+
 if command -v claude >/dev/null 2>&1; then
   out="$(claude plugin validate "$ROOT" 2>&1)" || { echo "$out"; fail=1; }
 else

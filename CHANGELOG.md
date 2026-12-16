@@ -7,6 +7,20 @@ marked **Contract**.
 
 ## Unreleased
 
+## 0.3.9 (2026-12-16)
+
+- Maps on a phone (WO-75): when the user follows the conversation on another device and asks
+  to see the map, the agent sends PNGs, one per view or walk stop.
+- Maps as web pages (WO-75): ask to share or publish a map, and the agent writes it as a
+  page of a few KB that anyone can open without the plugin, a Claude artifact for one
+  (`relay-server/cdn_page.py`). The page loads the viewer from the new `avagahana` npm
+  package on jsDelivr (`scripts/build_npm.py`).
+- **Contract (viewer, addition):** the package's `artifact.js` and `latest.js`, each with
+  `mountMap`. A shared page follows the newest patch release of its minor version (0.3.x) by
+  itself; `--pin` keeps one exact version. From this version on, a map format change that is
+  not an addition is a new minor version (`docs/map-viewer-api.md`, "The npm package and
+  shared map pages").
+
 ## 0.3.8 (2026-12-12)
 
 - **Contract:** the user points, the agent sees (WO-73). In the live atlas, Shift-click picks
