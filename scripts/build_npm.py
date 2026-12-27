@@ -12,8 +12,8 @@ A page that may import modules from the CDN but not fetch from it (a Claude arti
 then carries only the map (relay-server/cdn_page.py writes one).
 
 The version is the plugin's (.claude-plugin/plugin.json) unless --version gives a
-prerelease of a later one for a test. Publishing is the user's step: `npm publish` in the
-folder. Prints one line:
+prerelease of a later one for a test. Releases are published by
+.github/workflows/publish.yml when the version's tag is pushed. Prints one line:
   STATUS=built DIR=... VERSION=... FILES=...
   STATUS=failed ERROR=...
 """

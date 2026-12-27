@@ -22,7 +22,8 @@
 #   5. Plugin layout: both clients use the root package and shared skills/ (illuminate-concept,
 #      trace-architecture).
 #   5b. npm package (scripts/build_npm.py --self-test) and a web page (relay-server/cdn_page.py)
-#      for an example map: small, no "<" in its map data.
+#      for an example map: small, no "<" in its map data. The release's CDN check
+#      (scripts/check_cdn.py --self-test).
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT" || exit 1
@@ -173,6 +174,7 @@ python3 -I "$ROOT/scripts/check_version.py" --self-test "$ROOT" >/dev/null || { 
 # build_npm.py builds the package into a temporary folder and checks it; cdn_page.py
 # writes a page for an example map that holds no "<" from the map.
 python3 -I "$ROOT/scripts/build_npm.py" --self-test >/dev/null || { echo "npm: build self-test failed"; fail=1; }
+python3 -I "$ROOT/scripts/check_cdn.py" --self-test >/dev/null || { echo "npm: CDN check self-test failed"; fail=1; }
 page="$(mktemp)"
 if python3 "$ROOT/relay-server/cdn_page.py" c4-shop.md --maps-dir "$ROOT/examples/maps" --out "$page" --cdn "http://127.0.0.1:1/" >/dev/null; then
   python3 -I - "$page" <<'PYPAGE' || fail=1

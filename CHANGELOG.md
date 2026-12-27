@@ -7,6 +7,11 @@ marked **Contract**.
 
 ## Unreleased
 
+## 0.3.10 (2026-12-27)
+
+- The `avagahana` npm package is published from GitHub when a release is tagged (WO-76), so
+  npm shows which commit and run built each version.
+
 ## 0.3.9 (2026-12-16)
 
 - Maps on a phone (WO-75): when the user follows the conversation on another device and asks
